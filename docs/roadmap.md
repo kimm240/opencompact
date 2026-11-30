@@ -20,7 +20,8 @@ undecoded: equal to the images sent on the three lossless channels, within the m
 near-lossless channel. In the rate test, the four channels together took 9.18 Gbit/s of samples. In the system, the
 four `ocp_channel` instances use 59767 LUTs, 30125 flip-flops, 14 RAMB36 tiles, 1 URAM and 58 DSP blocks together
 (10020 to 18149 LUTs per channel). The system's hardware test plan and report are the evidence; they state which
-requirements of the core each test case exercised.
+requirements of the core each test case exercised. Version 1.0.0 has the HDL of 0.3.2 unchanged (sources,
+testbenches and Open Logic pin), so the evidence applies to it.
 
 ### Scope of TRL 4
 
