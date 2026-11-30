@@ -5,6 +5,16 @@ major version for an incompatible change of ports, stream formats, generics or r
 feature and a patch version for a fix. A release that adds tools without changing the HDL, the testbenches or the
 interfaces is a patch release.
 
+## [Unreleased]
+
+### Changed
+
+- Technology readiness level 4 for the four configurations of the reference system spfi_compress (lossless with the
+  sample-adaptive coder in BIP and BSQ order, lossless with the block-adaptive coder, near-lossless with an absolute
+  error limit and the hybrid coder): hardware test on the AMD VCK190 evaluation kit, 23 of 23 test cases passed, 352
+  compressed images decoded by the reference model, timing met. README badge and status, and the section Technology
+  readiness of the roadmap with the scope, what TRL 4 does not cover and the steps to TRL 5.
+
 ## [0.3.2] - 2026-11-19
 
 ### Added
