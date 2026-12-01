@@ -1,11 +1,20 @@
 # Changelog
 
-The notable changes of OpenCompact. The versions follow semantic versioning: 0.y.z while the core is at TRL 3, a
-major version for an incompatible change of ports, stream formats, generics or register map, a minor version for a
-feature and a patch version for a fix. A release that adds tools without changing the HDL, the testbenches or the
-interfaces is a patch release.
+The notable changes of OpenCompact. The versions follow semantic versioning: the versions 0.y.z were verified by
+simulation (TRL 3), and 1.0.0 is the first release at TRL 4 (tested on hardware in a reference system; the roadmap
+states the scope). A major version marks an incompatible change of ports, stream formats, generics or register map, a
+minor version a feature and a patch version a fix. A release that adds tools without changing the HDL, the
+testbenches or the interfaces is a patch release.
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-01
+
+First release at TRL 4: the core was tested on hardware in the laboratory, in the four configurations of the
+reference system spfi_compress. The HDL, the testbenches, the interfaces and the Open Logic pin (4.8.0-ft.2) are those
+of 0.3.2; the major version marks TRL 4, not an incompatible change. The verification of 0.3.2 therefore applies: 622
+of 622 tests in GHDL and in QuestaSim with code coverage, the selection of 1275 vectors of the CCSDS test data set,
+the AMD Vivado simulator on every top level of the synthesis check, and the code coverage of `docs/coverage.md`.
 
 ### Changed
 
