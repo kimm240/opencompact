@@ -5,21 +5,67 @@ every module; a module is done when its verification report is written and its r
 
 ## Technology readiness
 
-The core is at **TRL 3**: fully verified by simulation. It compresses the test images of 38 configurations, which
-cover every option of CCSDS 123.0-B-2, and of 24 random configurations identically to the CNES reference software, in
-GHDL and in QuestaSim, at up to one sample per clock cycle, and reproduces the compressed images of 300 vectors of the
-CCSDS test data set. Unit testbenches verify the predictor, the entropy coders and the bit packer; error injection
-reaches every memory; resets at random times are followed by correct images; images with an early or a missing
-image end marker are flagged and followed by correct images (image framing); with the runtime configuration and the
-runtime parameters, sequences of images with their own dimensions, error limit values and parameters equal the
-reference model; code coverage is closed or justified ([coverage](coverage.md)). The core is not tested on hardware
-and has no flight heritage. The
-[TRL page](https://openspacehdl.org/trl/) explains what the levels mean for an IP core.
+The core is at **TRL 4** (tested on hardware in the laboratory) for the four configurations that ran on hardware,
+described below, and at TRL 3 (fully verified by simulation) for every other configuration and function. It has no
+flight heritage. The [TRL page](https://openspacehdl.org/trl/) explains what the levels mean for an IP core.
+
+### Evidence
+
+Hardware test of the Open Space HDL reference system spfi_compress on the AMD VCK190 evaluation kit (Versal AI Core
+XCVC1902), 2026-11-25, with OpenCompact 0.3.2: 23 of 23 test cases passed, with the images sent and the compressed
+images received over a SpaceFibre link to a commercial SpaceFibre interface; the device image met every timing
+constraint (worst negative slack 0.529 ns at the system clock of 150 MHz, which clocks the four channels). 352
+compressed images of the run were decoded with the decoder of the reference model (`tools/ocp_model.py`), none left
+undecoded: equal to the images sent on the three lossless channels, within the maximum error of every sample on the
+near-lossless channel. In the rate test, the four channels together took 9.18 Gbit/s of samples. In the system, the
+four `ocp_channel` instances use 59767 LUTs, 30125 flip-flops, 14 RAMB36 tiles, 1 URAM and 58 DSP blocks together
+(10020 to 18149 LUTs per channel). The system's hardware test plan and report are the evidence; they state which
+requirements of the core each test case exercised. Version 1.0.0 has the HDL of 0.3.2 unchanged (sources,
+testbenches and Open Logic pin), so the evidence applies to it.
+
+### Scope of TRL 4
+
+The four configurations of the system, `ocp_channel` with images of 64 x 64 samples in 48 bands, 16-bit unsigned
+samples, the input adapter for Space Packet data units and the status interface: lossless with the sample-adaptive
+coder in the orders BIP and BSQ, lossless with the block-adaptive coder, near-lossless with an absolute error limit
+and the hybrid coder. The functions on hardware: runtime configuration and runtime parameters, lost data, reset of an
+image in progress; every image equal to the model and decoded by the model decoder.
+
+The test exercised 90 of the 143 requirements of the core on hardware (predictor 15 of 32, entropy coders 13 of 18,
+core 25 of 44, channel 10 of 14, input adapter 12 of 13, status interface 15 of 17). Every requirement is verified in
+simulation by the regression ([compliance matrix](compliance.md)).
+
+### Not covered by TRL 4
+
+These are verified by simulation only:
+
+- configurations that the four channels do not use: other sample depths and signed samples, other numbers of
+  prediction bands, custom weights and weight exponent offsets, relative and band-dependent error limits, the stride
+  order, restricted codes, other block sizes and the accumulator table;
+- the correction of memory errors (the system has no path to inject errors into the compressors; the error counters
+  read 0 throughout the run);
+- periodic error limit updating and the image error event;
+- the requirements of the package.
+
+### Verification by simulation
+
+The core compresses the test images of 38 configurations, which cover every option of CCSDS 123.0-B-2, and of 24 random
+configurations identically to the CNES reference software, in GHDL and in QuestaSim, at up to one sample per clock
+cycle, and reproduces the compressed images of 300 vectors of the CCSDS test data set. Unit testbenches verify the
+predictor, the entropy coders and the bit packer; error injection reaches every memory; resets at random times are
+followed by correct images; images with an early or a missing image end marker are flagged and followed by correct
+images (image framing); with the runtime configuration and the runtime parameters, sequences of images with their own
+dimensions, error limit values and parameters equal the reference model; code coverage is closed or justified
+([coverage](coverage.md)). Synthesis, place and route of the core alone at 100 MHz on PolarFire for eleven
+configurations are in the [user guide](user_guide.md#8-resources-and-performance).
+
+### Next level
 
 | Next level | What is needed | State |
 | --- | --- | --- |
-| TRL 4 | Hardware test of a reference system of the family that contains the core (spfi_compress on the VCK190 is the first): synthesis with timing closure of the system; images compressed by the core on the FPGA equal to the compressed images of the reference model (`tools/ocp_model.py`) and, as a step of the system test, decompressed by the decoder of the reference model, validated against the CNES reference software, and compared with the input images (identical when lossless, within the error limits when near-lossless); hardware test plan and report of the system | Open: the first hardware test is spfi_compress with this version and OpenFibre 0.1.4; synthesis, place and route of the core alone at 100 MHz on PolarFire for eleven configurations ([user guide](user_guide.md#8-resources-and-performance)) |
-| TRL 5 | Single-event effects test (beam test) on a radiation-tolerant FPGA with the core in operation | Open |
+| TRL 5 | Radiation-tolerant target FPGA; single-event effects test (heavy-ion or proton beam) with the core in operation that confirms the single-event mitigation (ECC of the memories, TMR, safe state machines) and quantifies the error rates (ECSS-E-HB-11A, Annex B, Table B-1); operation over the temperature range | Open |
+
+A configuration outside the scope of TRL 4 reaches TRL 4 through the hardware test of a reference system that uses it.
 
 ## Modules
 

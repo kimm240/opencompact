@@ -1,6 +1,6 @@
 # OpenCompact
 
-[![TRL 3](docs/img/trl-3.svg)](https://openspacehdl.org/trl/)
+[![TRL 4](docs/img/trl-4.svg)](https://openspacehdl.org/trl/)
 
 OpenCompact is an open hyperspectral and multispectral image compression core according to CCSDS 123.0-B-2
 (Low-Complexity Lossless and Near-Lossless Multispectral and Hyperspectral Image Compression), based on the Open Logic
@@ -22,19 +22,24 @@ aborts or completes the damaged image, flags it on its last word and resynchroni
 
 ## Status
 
-**Technology readiness level: TRL 3** (fully verified by simulation). The core compresses the test images of 38
-configurations, which together cover every option of the standard, and of 24 random configurations byte for byte
-identically to the CNES reference software for CCSDS 123.0-B-2, in GHDL and in QuestaSim. It also reproduces the
-compressed images of 300 vectors of the CCSDS test data set, selected to cover the parameter values of the set. Unit
-testbenches verify the predictor, the entropy coders and the bit packer; single and double bit errors are injected
-into every memory through the error injection port, every reset at a random time is followed by a correct image,
-and with the image framing every image with an early or a missing image end marker is flagged and followed by correct
-images.
-Code coverage is closed or every remaining miss is justified ([coverage](docs/coverage.md)). The predictor testbench
-checks the throughput of every configuration cycle by cycle against the throughput model `tools/ocp_throughput.py`,
-and every configuration synthesizes. The core has not been tested on hardware and has no flight heritage; see
-[what the levels mean](https://openspacehdl.org/trl/) and the steps to the next level in the
-[roadmap](docs/roadmap.md#technology-readiness).
+**Technology readiness level: TRL 4** (tested on hardware in the laboratory) for the four configurations of the Open
+Space HDL reference system spfi_compress, tested on the AMD VCK190 evaluation kit: lossless compression with the
+sample-adaptive coder in the orders BIP and BSQ, lossless compression with the block-adaptive coder, and near-lossless
+compression with an absolute error limit and the hybrid coder, on images of 64 x 64 samples in 48 bands with 16-bit
+samples. Every compressed image of the hardware test equalled the reference model and decoded to the image sent. The
+other configurations and functions are verified by simulation (TRL 3).
+
+In simulation, the core compresses the test images of 38 configurations, which together cover every option of the
+standard, and of 24 random configurations byte for byte identically to the CNES reference software for CCSDS 123.0-B-2,
+in GHDL and in QuestaSim. It also reproduces the compressed images of 300 vectors of the CCSDS test data set, selected
+to cover the parameter values of the set. Unit testbenches verify the predictor, the entropy coders and the bit packer;
+single and double bit errors are injected into every memory through the error injection port, every reset at a random
+time is followed by a correct image, and with the image framing every image with an early or a missing image end marker
+is flagged and followed by correct images. Code coverage is closed or every remaining miss is justified
+([coverage](docs/coverage.md)). The predictor testbench checks the throughput of every configuration cycle by cycle
+against the throughput model `tools/ocp_throughput.py`, and every configuration synthesizes. The core has no flight
+heritage; see [what the levels mean](https://openspacehdl.org/trl/), and the evidence, the scope and the steps to the
+next level in the [roadmap](docs/roadmap.md#technology-readiness).
 
 The reference model of the verification (`tools/ocp_model.py`) reproduces all 6474 compressed images of the CCSDS test
 data set for the standard, and its decoder (`ocp_model.decompress`, `tools/ocp_decompress.py`) reconstructs all of
