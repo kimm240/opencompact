@@ -12,7 +12,8 @@ coverage is in [coverage.md](../../../docs/coverage.md). The tests of the CCSDS 
 | Testbench | Tests | Passed |
 | --- | --- | --- |
 | `ocp_core_tb` `test_golden` | 72 (62 configurations, every third random configuration with back pressure; 4 configurations also with back pressure; 3 sequences of 10 to 100 small images; 3 sequences of 6 to 20 hybrid images without back pressure, `_rate`, run with GHDL 6.0.0 on 2026-10-22), each also with `UseInLast_g` (`_last`) | 144 |
-| `ocp_core_tb` `test_ecc` | 4 (every memory of the core), each also with `UseInLast_g` | 8 |
+| `ocp_core_tb` `test_ecc` | 4 (every memory of the core), each also with `UseInLast_g`; the same with `EccImageError_g` (TC-CO-66, section 10) | 16 |
+| `ocp_core_tb` `test_ecc_flags` (TC-CO-67) | 2 (c33; c34 with `UseInLast_g`; section 10) | 2 |
 | `ocp_core_tb` `test_reset` | 5, each also with `UseInLast_g` | 10 |
 | `ocp_core_tb` `test_framing` | 16 (eleven images with four early and two missing image end markers; aborted images back to back at every abort position of the configuration; eight images with `In_Error`; eight resets during the error handling) | 16 |
 | `ocp_core_tb` `test_runtime` (TC-CO-52, TC-CO-54) | 7 (rc01 to rc05, sequences of 20 images; rc02 and rc04 also with back pressure), each also with `UseInLast_g` | 14 |
@@ -183,6 +184,7 @@ Generics of `ocp_core` (simulated: in a test of the regression or of the CCSDS t
 | `RestrictedCodes_g` | Only with D <= 4 | `ocp_core` (CO-CF-02) | Both values | Both values; with D = 5 stops |
 | `RefInterval_g` | 1 to 4096 | Type | 1 to 4096 (11 values) | 1 to 4096 (11 values) |
 | `UseInLast_g` | Boolean | Type | Both values | Both values |
+| `EccImageError_g` | Boolean | Type | Both values (true in the `_eccimg` configurations of `test_ecc` and in `test_ecc_flags`) | Both values (true in b09, and in b10 with `UseInLast_g`) |
 | `OutWidth_g` | 8, 16, 32, 64 | `ocp_core` | 8, 16, 32, 64 | 8, 16, 32, 64; 12 stops |
 | `Speculation_g` | Boolean | Type | Both values (false in TC-PR-39) | Both values |
 | `RamStyle_g` | Values of the synthesis tool | Open Logic (attribute value) | "auto" | "auto", "block" |
@@ -438,3 +440,52 @@ the fix all 8 pass. In every configuration the last warning comes 4 or 5 clock c
 pipeline depth: the burst of the datapath without reset after the release (user guide section 3) ends within the window,
 and no warning follows. The port check finds no undefined output of the core from the release of `Rst` on, before and
 after the fix.
+
+## 10. Image flag of double memory errors (TC-CO-66 to TC-CO-68)
+
+Run on 2026-12-02 with GHDL 6.0.0 (mcode) locally, with the error injection into data bits of the SECDED codeword
+(Hamming positions 3 and 5; before, the injection flipped the parity bits 0 and 1): every `test_ecc` (16) and both
+`test_ecc_flags` pass. With the new injection a corrected single error in every memory of the four configurations
+leaves the compressed image unchanged, so the core uses the corrected data of every memory; no test passed only because
+parity bits were flipped. A double error now falsifies the data read.
+
+`test_ecc_flags` (eight images back to back, a double error into every memory of the configuration in turn):
+
+| Configuration | Double errors | Images that differ from the reference | Images flagged | Result |
+| --- | --- | --- | --- | --- |
+| c33_small_bip_stride_block | 15 | 4 (images 1, 4, 7, 8) | 6 (images 1, 3, 4, 6, 7, 8) | Every differing image flagged, every flagged image in the core at a double error |
+| c34_small_bsq_lossless, `UseInLast_g` | 23 | 3 (images 5, 6, 7) | 8 | The same |
+
+With the parity-bit injection the same sequences flagged the same images, but no image differed from the reference:
+the property "a falsified image is flagged" had nothing to prove before the change of the injection.
+
+Mutations of the RTL (on the committed sources, one at a time):
+
+| Mutation | Tests | Result |
+| --- | --- | --- |
+| A double error does not set `Flagged` | `test_ecc` c34_eccimg, `test_ecc_flags` c34_last, c33 | 3 of 3 fail |
+| `Flagged` not decremented with a last word (the flag leaks to later images) | the same | 2 of 3 fail (in c34_last every image is in the core at a double error) |
+| `Out_Error` without the memory error flag | `test_ecc` c34_eccimg, `test_ecc_flags` c34_last | 2 of 2 fail |
+| `Out_EccError` at '0' | the same | 2 of 2 fail |
+| Only the oldest image in the core flagged (`Flagged` at most 1) | `test_ecc_flags` c34_last, c33 | 1 of 2 fails: in c33 a falsified image is not flagged |
+| `InCore` not counting the image starts | `test_ecc` c34_eccimg, `test_ecc_flags` c34_last, c33 | 3 of 3 fail |
+
+Netlists with the default generics (TC-CO-68), GHDL 6.0.0 synthesis of the four `ocp_channel` instances of the
+hardware-tested reference system (their generics, the ports left open as in the system, so `ErrInj_*` at '0') and of
+c11 (`ocp_core` alone, `ErrInj_*` as top-level inputs), compared with version 1.0.0:
+
+| Top level | Register bits (1.0.0 / now) | Memory cells | Cells whose count differs (1.0.0 / now) |
+| --- | --- | --- | --- |
+| Channel 0 of the system (BIP, sample-adaptive, runtime parameters) | 34455 / 34455 | equal | signal 444 / 448, and 15507 / 15501, or 105 / 106, concatn 2496 / 2505 |
+| Channel 1 (BSQ, sample-adaptive) | 38802 / 38802 | equal | signal 359 / 363, and 2853 / 2849, or 67 / 68, concatn 1569 / 1576 |
+| Channel 2 (BIP, block-adaptive) | 38957 / 38957 | equal | signal 342 / 346, and 3185 / 3181, or 91 / 92, concatn 2194 / 2201 |
+| Channel 3 (BIL, hybrid, near-lossless, runtime parameters) | 89029 / 89029 | equal | signal 413 / 417, and 16567 / 16562, or 133 / 134, concatn 2116 / 2124 |
+| c11 (`ocp_core`) | 95966 / 95966 | equal | signal 320 / 322, and 1755 / 1747, or 130 / 131, concatn 5101 / 5109 |
+
+The registers and the memories are those of 1.0.0. The combinational differences are logic with constant inputs:
+the bit positions of the injection pattern (used only with `ErrInj_Valid` = '1'), the OR of the framing flag with the
+constant '0' of the memory error flag in `Out_Error`, and the constant seventh event input of `ocp_mib`, whose counter
+is not generated; the channels also carry the constant of the ID register (version 4). With the injection pattern of
+1.0.0 put back for the comparison, the netlists of the channels differ from those of the channel options (register map
+version 4 already) only in the event input of `ocp_mib` and in `Out_Error`, and the c11 netlist only in `Out_Error` and
+the new output `Out_EccError` at '0'.

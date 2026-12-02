@@ -46,12 +46,12 @@ reference included).
 
 | Module | Requirements | Verified by a test case | Without a test case |
 | --- | --- | --- | --- |
-| `ocp_channel` | 15 | 15 | - |
-| `ocp_core` | 44 | 44 | - |
+| `ocp_channel` | 16 | 16 | - |
+| `ocp_core` | 47 | 47 | - |
 | `ocp_entropy_coder` | 18 | 18 | - |
 | `ocp_input_adapter` | 14 | 14 | - |
-| `ocp_mib` | 17 | 17 | - |
+| `ocp_mib` | 18 | 18 | - |
 | `ocp_pkg` | 5 | 5 | - |
 | `ocp_predictor` | 32 | 32 | - |
 
-Requirements: 145; without a test case: 0; test cases of the plans not run by a testbench: 0.
+Requirements: 150; without a test case: 0; test cases of the plans not run by a testbench: 0.

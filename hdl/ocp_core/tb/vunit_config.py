@@ -9,7 +9,10 @@ ocp_core_tb:
 - test_golden: one configuration per configuration of tools/ocp_configs.py (the configurations of CONFIGS and the
   random configurations of RANDOM), some also with back pressure, and long sequences of small images with input
   gaps and output stalls
-- test_ecc: error injection into every memory of the configurations of ECC (together all memories of the core)
+- test_ecc: error injection into every memory of the configurations of ECC (together all memories of the core), also
+  with the image flag of double memory errors (EccImageError_g, suffix _eccimg)
+- test_ecc_flags: double errors in a sequence of images back to back with the image flag of double memory errors, for
+  the configurations of ECC_FLAGS (without periodic error limit updating: the first sample starts every image)
 - test_reset: resets at random times for the configurations of RESET
 - test_framing: images with an early or a missing In_Last between correct images, then resets at random times, for
   the configurations of FRAMING (every encoding order and coder, the stride order, periodic error limits, all
@@ -72,6 +75,10 @@ PERIOD = ["c03_lossless_bsq_narrow", "c25_tp_bsq_lossless", "c29_tp_bip_near_str
 ECC = ["c31_small_bi_periodic_abs", "c32_small_bip_periodic_rel", "c33_small_bip_stride_block",
        "c34_small_bsq_lossless"]
 RESET = ECC + ["c22_single_pixel_hybrid"]
+
+# Image flag of double memory errors in a sequence of images (TC-CO-67): configuration, image framing. Together the
+# stride order, BSQ order with the speculative weight loop, the sample-adaptive and the block-adaptive coder
+ECC_FLAGS = {"c33_small_bip_stride_block": False, "c34_small_bsq_lossless": True}
 
 # Sequences of small images (number of images) with input gaps and output stalls: several images wait for their
 # header while the bit packer still takes the body of an earlier image, and an image starts in the cycle in which the
@@ -193,6 +200,7 @@ def configure(lib):
     tb = lib.test_bench("ocp_core_tb")
     golden = tb.test("test_golden")
     ecc = tb.test("test_ecc")
+    ecc_flags = tb.test("test_ecc_flags")
     reset = tb.test("test_reset")
     channels = set()
     for n, (name, cfg) in enumerate(ocp_configs.ALL.items()):
@@ -222,6 +230,13 @@ def configure(lib):
             ch = ocp_throughput.ecc_channels(gen)
             channels |= set(ch)
             add(ecc, name, dict(gen, EccChannels_g=",".join(str(c) for c in ch)))
+            # Image flag of double memory errors (TC-CO-66)
+            add(ecc, name + "_eccimg", dict(gen, EccChannels_g=",".join(str(c) for c in ch), EccImageError_g=True))
+        if name in ECC_FLAGS:
+            ch = ocp_throughput.ecc_channels(gen)
+            ecc_flags.add_config(name=name + ("_last" if ECC_FLAGS[name] else ""),
+                                 generics=dict(gen, EccChannels_g=",".join(str(c) for c in ch), EccImageError_g=True,
+                                               UseInLast_g=ECC_FLAGS[name]))
         if name in RESET:
             add(reset, name, dict(gen, InGapPct_g=10, OutStallPct_g=20))
     missing = set(ocp_throughput.ECC_CHANNELS) - channels

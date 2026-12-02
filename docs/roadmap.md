@@ -46,7 +46,7 @@ These are verified by simulation only:
   read 0 throughout the run);
 - periodic error limit updating and the image error event;
 - the options of `ocp_channel` for little-endian sample containers (`LittleEndian_g`) and for the image framing by
-  the sample count (`UseEndMark_g` false);
+  the sample count (`UseEndMark_g` false), and the image flag of double memory errors (`EccImageError_g`);
 - the requirements of the package.
 
 ### Verification by simulation

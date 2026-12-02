@@ -10,17 +10,20 @@ coverage is in [coverage.md](../../../docs/coverage.md).
 
 | Test | Configurations | Passed |
 | --- | --- | --- |
-| `test_golden` (TC-CH-01) | 13 (8, and 5 with the options of the channel) | 13 |
+| `test_golden` (TC-CH-01) | 15 (8, and 7 with the options of the channel) | 15 |
 | `test_errors` (TC-CH-02) | 9 (7, and 2 with little-endian containers) | 9 |
 | `test_count` (TC-CH-09) | 3 (framing by the sample count) | 3 |
-| `test_ecc` (TC-CH-03) | 1 (two memories) | 1 |
+| `test_ecc` (TC-CH-03, TC-CH-10) | 3 (two memories each; c37 without and with `EccImageError_g`, r24 with `EccImageError_g` and the framing by the sample count) | 3 |
 | `test_reset` (TC-CH-04) | 2 (r09, and r24 with the output converter) | 2 |
 | `test_runtime` (TC-CH-07, TC-CH-08) | 2 (rc04; rp01 with the runtime parameters) | 2 |
-| `lint/synth_check.py` (TC-CH-05) | 13 configurations synthesize, `OutStreamWidth_g` = 24 stops the elaboration | 14 |
+| `lint/synth_check.py` (TC-CH-05) | 15 configurations synthesize, `OutStreamWidth_g` = 24 stops the elaboration | 16 |
 
 The configurations with the options of the channel (`LittleEndian_g`, `UseEndMark_g` false) and `test_count` were
 added in 2026-12 and run on 2026-12-02 with GHDL 6.0.0 (mcode) locally: 30 of 30 tests of the testbench passed, and
-the synthesis check of the five new configurations passed.
+the synthesis check of the five new configurations passed. The configurations with the image flag of double memory
+errors (`EccImageError_g`) and TC-CH-10 were added after them and run on 2026-12-02 with GHDL 6.0.0 locally, with the
+error injection into data bits: 34 of 34 tests of the testbench passed. A mutation that does not count the flagged
+images (`Ev_ImageEcc` at '0') fails both `test_ecc` with `EccImageError_g`.
 
 ## 2. Summary
 

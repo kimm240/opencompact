@@ -90,6 +90,7 @@ With periodic updating, `AbsErrorLimits_g` and `RelErrorLimits_g` are not used: 
 | `OutWidth_g` | 8 | 8, 16, 32, 64 | Width of the compressed image interface in bits (section 4) |
 | `Speculation_g` | true | | Speculative weight loop of the predictor where it applies (section 8) |
 | `UseInLast_g` | false | | Image framing with `In_Last`: early and missing image ends are detected, flagged and resynchronised (section 4.2) |
+| `EccImageError_g` | false | | Image flag of double memory errors: `Out_Error` and `Out_EccError` on the last word of the images in the core at a detected double error (section 4.1) |
 | `RuntimeConfig_g` | false | | Image dimensions and band-independent error limit values of every image from the configuration ports (section 4.4); `XSize_g`, `YSize_g` and `ZSize_g` are then the maxima |
 | `RuntimeParams_g` | false | true only with `RuntimeConfig_g` | User-defined data, M, the weight update parameters and the entropy coder parameters of every image from the configuration ports (section 4.5); `SubFrameDepth_g`, `RescaleCounterSize_g` and `RefInterval_g` are then the maxima, the other parameter generics the values after a reset |
 | `RamStyle_g` | "auto" | | Implementation of the memories: passed unchanged to `RamStyle_g` of the Open Logic RAMs and FIFOs, which set the synthesis attributes `ram_style` and `ramstyle` with it (values of the synthesis tool, for example "block" or "distributed"); the simulation does not depend on it |
@@ -146,10 +147,11 @@ image to the open packet.
 | `In_Error` | in | 1 | With `In_Last`: the image ends with an error (`UseInLast_g`, section 4.2); unused otherwise, may stay open |
 | `Lim_Valid`, `Lim_Ready`, `Lim_Data` | in, out, in | 16 | Error limit values for periodic updating (unused otherwise) |
 | `Out_Valid`, `Out_Ready`, `Out_Data`, `Out_Keep`, `Out_Last` | out, in, out, out, out | `OutWidth_g`, `OutWidth_g` / 8 | Compressed image in words: byte n of a word in `Out_Data` bits 8n + 7 to 8n, so the first byte of the image is in bits 7 to 0 of the first word; `Out_Last` on the last word of an image, whose valid bytes `Out_Keep` marks (bit n for byte n, contiguous from bit 0); all other words are complete |
-| `Out_Error` | out | 1 | Valid with `Out_Last`: '1' when the image had a framing error (section 4.2); '0' on every other word and without `UseInLast_g` |
+| `Out_Error` | out | 1 | Valid with `Out_Last`: '1' when the image had a framing error (section 4.2) or, with `EccImageError_g`, when it was in the core at a detected double memory error (section 4.1); '0' on every other word, and without `UseInLast_g` and `EccImageError_g` |
+| `Out_EccError` | out | 1 | Valid with `Out_Last`: '1' when the image was in the core at a detected double memory error (`EccImageError_g`, section 4.1); '0' on every other word and without `EccImageError_g` |
 | `Ecc_Sec`, `Ecc_Ded` | out | 1 | One-cycle pulses: corrected single error, detected double error in a memory |
 | `Ev_ImageError` | out | 1 | One-cycle pulse per image with a framing error (section 4.2), for a counter or an interrupt |
-| `ErrInj_Channel`, `ErrInj_Double`, `ErrInj_Valid` | in | 4, 1, 1 | Error injection for tests: a pulse on `ErrInj_Valid` flips one bit (`ErrInj_Double` = '0') or two bits of the next word written into the memory of channel `ErrInj_Channel` (section 4.1); tie to '0' in operation |
+| `ErrInj_Channel`, `ErrInj_Double`, `ErrInj_Valid` | in | 4, 1, 1 | Error injection for tests: a pulse on `ErrInj_Valid` flips one data bit (`ErrInj_Double` = '0') or two data bits of the next word written into the memory of channel `ErrInj_Channel` (section 4.1); tie to '0' in operation |
 
 All streams use the AXI4-Stream handshake: a transfer takes place in a cycle with valid and ready high.
 
@@ -201,6 +203,15 @@ The flags count only in cycles in which the core takes the read data for an item
 again, or that is read only in a cycle without an item, raises no alarm. An injection into a channel without memory has
 no effect.
 `tools/ocp_throughput.py` (`ecc_channels`) lists the channels of a configuration.
+
+Image flag of double memory errors (`EccImageError_g`): a double error read for an item may falsify the compressed image
+of that item. The core counts the images that are in it, from the acceptance of the first sample (or error limit value)
+of an image to its last word at the output, and a detected double error sets `Out_Error` and `Out_EccError` on the last
+word of every image in the core at that time. The image of the item is among them; the core does not track the item
+through its pipeline, so in a stream of images the image before or after it may be flagged as well. An image whose
+last word left before the error, or whose first sample comes after it, is never flagged. The flag needs no change of the
+compressed image and no extra clock cycle; without `EccImageError_g` `Out_Error` does not depend on memory errors and
+`Out_EccError` is '0'.
 
 ### 4.2 Image framing
 
@@ -280,9 +291,10 @@ Status registers: [register map](../hdl/ocp_mib/docs/register_map.md), C header 
 (version 4 of the register map; 0x4F435003 up to OpenCompact 1.0.0, software that compares the ID updates it); the
 generics that define the compressed images (image size, dynamic range, order, output word size, coder, predictor,
 weights and coder parameters); 32-bit saturating counters IMAGES_DONE, IMAGES_ABORTED, SDU_ERRORS, SDUS_DISCARDED,
-ECC_CORRECTED and ECC_UNCORRECTABLE, each cleared by a write; GENERICS shows the options of the channel
-(LITTLE_ENDIAN, COUNT_FRAMING). `tools/ocp_mib_words.json` holds the expected configuration registers of the
-configurations of `tools/ocp_configs.py`.
+ECC_CORRECTED and ECC_UNCORRECTABLE, each cleared by a write, and with `EccImageError_g` IMAGES_ECC (the images with
+the flag of a double memory error, which also count in IMAGES_ABORTED); GENERICS shows the options of the channel
+(LITTLE_ENDIAN, COUNT_FRAMING, ECC_IMAGE_ERROR). `tools/ocp_mib_words.json` holds the expected configuration
+registers of the configurations of `tools/ocp_configs.py`.
 
 Runtime configuration (`RuntimeConfig_g`, section 4.4): software writes the configuration of the next images into
 NEXT_X, NEXT_Y, NEXT_Z and NEXT_LIMITS (they read back what is written) and writes '1' to CONTROL.COMMIT. The COMMIT
@@ -320,8 +332,8 @@ counts in SDU_ERRORS, and the system resets the channel before the next image to
 shows the option (COUNT_FRAMING); the [channel specification](../hdl/ocp_channel/docs/specification.md) lists the
 counter steps (section 3).
 
-The options `LittleEndian_g` and `UseEndMark_g` = false are verified by simulation (TRL 3); the configurations at TRL 4
-(roadmap) use their defaults.
+The options `LittleEndian_g`, `UseEndMark_g` = false and `EccImageError_g` are verified by simulation (TRL 3); the
+configurations at TRL 4 (roadmap) use their defaults.
 
 ### 4.4 Runtime configuration
 
@@ -434,8 +446,10 @@ gamma0 up to min(8, `RescaleCounterSize_g` - 1) keeps every initial accumulator 
 The output can be stalled at any time; the core then stops taking samples after its internal buffers are full.
 
 A detected double error (`Ecc_Ded`) may falsify the compressed image in progress; the core continues to the end of the
-image. The system discards that image and resets the core before the next image. A corrected single error changes
-nothing; its counter is a measure of the upset rate.
+image. With `EccImageError_g` the last word of every image that may be affected carries `Out_Error` and `Out_EccError`
+(section 4.1); without it the system cannot tell from the output which image it was. The system discards the affected
+images and resets the core before the next image, which also restores the image framing in case the upset hit it. A
+corrected single error changes nothing; its counter is a measure of the upset rate.
 
 ## 6. Protection scope
 
@@ -453,10 +467,10 @@ TMR for all other logic:
 `ocp_channel` adds no memory: the input adapter, the output converter and the status and configuration registers of
 `ocp_mib` are registers and rely on TMR like all other logic. The block buffers of the block-adaptive coder, the error
 flags of the image framer and the configurations of the runtime configuration (section 4.4) are registers: attributes
-keep
-synthesis from mapping them into RAM primitives without ECC, and they rely on TMR like all other logic. `Out_Error` and
-`Ev_ImageError` report framing errors of the input (section 4.2), not memory errors. The tables of the configuration
-(section 4.1) are constants and belong to the configuration memory of the FPGA.
+keep synthesis from mapping them into RAM primitives without ECC, and they rely on TMR like all other logic.
+`Ev_ImageError` reports framing errors of the input (section 4.2), not memory errors; `Out_Error` reports them too, and
+with `EccImageError_g` also the images in the core at a detected double memory error (section 4.1). The tables of the
+configuration (section 4.1) are constants and belong to the configuration memory of the FPGA.
 
 The integrator:
 

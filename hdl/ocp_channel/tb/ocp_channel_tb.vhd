@@ -24,7 +24,9 @@
 --   missing end mark, faulty SDU and lost end SDU of the same image; every packet, its error flag and
 --   every counter step are checked
 -- * test_ecc: single and double bit errors injected through ErrInj_* into memories of the core
---   are counted in ECC_CORRECTED and ECC_UNCORRECTABLE; the image with a corrected error is correct
+--   are counted in ECC_CORRECTED and ECC_UNCORRECTABLE; the image with a corrected error is correct;
+--   with EccImageError_g the packet of the image with a double error carries Out_Error and the image
+--   counts in IMAGES_ECC and IMAGES_ABORTED
 -- * test_reset: a reset in the middle of an image clears the counters; the packet of that image has begun
 --   and ends without Out_Last, the output carries no beat from the first clock edge of the reset until
 --   the next image, and the next image is correct
@@ -90,6 +92,7 @@ entity ocp_channel_tb is
         -- Options of the channel: little-endian containers, image framing by the end mark
         LittleEndian_g         : boolean  := false;
         UseEndMark_g           : boolean  := true;
+        EccImageError_g        : boolean  := false;
         -- Configuration
         XSize_g                : positive := 8;
         YSize_g                : positive := 8;
@@ -198,7 +201,9 @@ architecture sim of ocp_channel_tb is
     constant PkHeader_c    : natural := 3;
     constant PkAny_c       : natural := 4;
     -- Image framing by the sample count: an image that a lost SDU left incomplete (begins, never ends)
-    constant PkPartial_c   : natural  := 5;
+    constant PkPartial_c   : natural := 5;
+    -- Not compared, with the error flag (a double memory error with EccImageError_g)
+    constant PkAnyErr_c    : natural  := 6;
     constant PkDepth_c     : positive := 64;
 
     type PkArr_t is array (0 to PkDepth_c - 1) of natural;
@@ -309,6 +314,7 @@ architecture sim of ocp_channel_tb is
     signal ExpAborted : natural := 0;
     signal ExpSduErr  : natural := 0;
     signal ExpDisc    : natural := 0;
+    signal ExpEcc     : natural := 0;
     signal EvCount    : natural := 0;
 
     -- Resets of the DUT: the source model starts its counters again
@@ -389,6 +395,7 @@ begin
             OutStreamWidth_g       => OutStreamWidth_g,
             LittleEndian_g         => LittleEndian_g,
             UseEndMark_g           => UseEndMark_g,
+            EccImageError_g        => EccImageError_g,
             UserWidth_g            => UserWidth_c,
             UserLastMask_g         => LastMask_c,
             UserLastValue_g        => LastValue_c,
@@ -540,6 +547,7 @@ begin
             chk(RegImagesAborted_c, ExpAborted, msg & ": IMAGES_ABORTED");
             chk(RegSduErrors_c, ExpSduErr, msg & ": SDU_ERRORS");
             chk(RegSdusDiscarded_c, ExpDisc, msg & ": SDUS_DISCARDED");
+            chk(RegImagesEcc_c, ExpEcc, msg & ": IMAGES_ECC");
         end procedure;
 
         -- A register word with value in the field of width bits from bit lo (two's complement for negative values)
@@ -686,13 +694,15 @@ begin
                     regRead(AXILITE_VVCT, Axi_c, RegEccCorrected_c, D_v);
                     check_value(unsigned(D_v) > 0, ERROR, "channel " & to_string(Channels_v(i)) & ": ECC_CORRECTED");
                     chk(RegEccUncorrectable_c, 0, "channel " & to_string(Channels_v(i)) & ": ECC_UNCORRECTABLE");
-                    -- Double bit error: counted (the image is not compared)
+                    -- Double bit error: counted (the image is not compared); with EccImageError_g the packet
+                    -- carries Out_Error, the image counts in IMAGES_ECC and IMAGES_ABORTED
                     reset;
                     inject(Channels_v(i), '1');
                     job(1, (others => Unchecked_c));
                     regRead(AXILITE_VVCT, Axi_c, RegEccUncorrectable_c, D_v);
                     check_value(unsigned(D_v) > 0, ERROR,
                                 "channel " & to_string(Channels_v(i)) & ": ECC_UNCORRECTABLE");
+                    chkCounters("channel " & to_string(Channels_v(i)) & ": double bit error");
                 end loop;
 
             elsif run("test_runtime") then
@@ -813,6 +823,7 @@ begin
         variable Pk_v      : natural;
         variable Done_v    : natural;
         variable Aborted_v : natural;
+        variable Ecc_v     : natural := 0;
         variable SduErr_v  : natural;
         variable Disc_v    : natural;
         variable Byte_v    : natural;
@@ -832,6 +843,10 @@ begin
             elsif kind /= PkPartial_c then
                 Aborted_v := Aborted_v + 1;
             end if;
+            if kind = PkAnyErr_c then
+                Ecc_v := Ecc_v + 1;
+            end if;
+            ExpEcc     <= Ecc_v;
             ExpDone    <= Done_v;
             ExpAborted <= Aborted_v;
         end procedure;
@@ -996,6 +1011,10 @@ begin
                     expect(PkAny_c);
                 elsif k <= MaxPlan_c and JobPlan(k) = CntShort_c and Hit_v(k) then
                     expect(PkAny_c);
+                elsif k <= MaxPlan_c and JobPlan(k) = Unchecked_c and EccImageError_g then
+                    expect(PkAnyErr_c);
+                elsif k <= MaxPlan_c and JobPlan(k) = Unchecked_c then
+                    expect(PkAny_c);
                 else
                     expect(PkGolden_c);
                 end if;
@@ -1060,6 +1079,7 @@ begin
             Resets_v  := Resets;
             Done_v    := 0;
             Aborted_v := 0;
+            Ecc_v     := 0;
             SduErr_v  := 0;
             Disc_v    := 0;
         end if;
@@ -1125,7 +1145,13 @@ begin
                     if not Swallow_v then
                         expect(PkGolden_c);
                     end if;
-                when Unchecked_c => expect(PkAny_c);
+                when Unchecked_c =>
+                    -- A double memory error: with EccImageError_g the image carries the error flag
+                    if EccImageError_g then
+                        expect(PkAnyErr_c);
+                    else
+                        expect(PkAny_c);
+                    end if;
                 when FaultMid_c | FaultLost_c => expect(PkAborted_c, Pos_v);
                 when FaultEnd_c | MissingMark_c => expect(PkGoldenErr_c);
                 when LostMid_c | LostEnd_c | LengthMid_c => expect(PkHeader_c);
@@ -1262,7 +1288,7 @@ begin
                         if Out_Keep(b) = '1' then
                             check_value(not Gap_v, ERROR, "packet " & to_string(Got_v) & ": valid bytes contiguous");
                             Byte_v := to_integer(unsigned(Out_Data(8 * b + 7 downto 8 * b)));
-                            if Kind_v = PkAny_c or Kind_v = PkPartial_c then
+                            if Kind_v = PkAny_c or Kind_v = PkPartial_c or Kind_v = PkAnyErr_c then
                                 null;
                             elsif Kind_v = PkGolden_c or Kind_v = PkGoldenErr_c or Kind_v = PkAborted_c then
                                 check_value(not Eof_v, ERROR, "packet " & to_string(Got_v) & ": no byte beyond the end");
@@ -1278,9 +1304,9 @@ begin
                         end if;
                     end loop;
 
-                    -- Without the end mark no image carries the error flag
+                    -- Without the end mark only a double memory error sets the error flag
                     if Out_Last = '1' and not UseEndMark_g then
-                        check_value(Out_Error, '0', ERROR, "packet " & to_string(Got_v) & ": no error flag");
+                        check_value(Out_Error, toSl(Kind_v = PkAnyErr_c), ERROR, "packet " & to_string(Got_v) & ": error flag");
                     end if;
                     if Out_Last = '1' and Kind_v /= PkAny_c then
                         check_value(Out_Error, toSl(Kind_v /= PkGolden_c), ERROR, "packet " & to_string(Got_v) & ": error flag");
