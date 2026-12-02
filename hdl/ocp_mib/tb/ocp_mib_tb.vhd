@@ -73,6 +73,8 @@ entity ocp_mib_tb is
         OutStreamWidth_g       : positive := 128;
         OutWidth_g             : positive := 64;
         Speculation_g          : boolean  := true;
+        LittleEndian_g         : boolean  := false;
+        UseEndMark_g           : boolean  := true;
         XSize_g                : positive := 8;
         YSize_g                : positive := 8;
         ZSize_g                : positive := 4;
@@ -296,6 +298,8 @@ begin
             OutStreamWidth_g       => OutStreamWidth_g,
             OutWidth_g             => OutWidth_g,
             Speculation_g          => Speculation_g,
+            LittleEndian_g         => LittleEndian_g,
+            UseEndMark_g           => UseEndMark_g,
             XSize_g                => XSize_g,
             YSize_g                => YSize_g,
             ZSize_g                => ZSize_g,
@@ -1043,8 +1047,8 @@ begin
 
             elsif run("test_runtime_params") then
                 Words_v := parseIntVec(ExpWords_g);
-                -- The ID of version 3 and GENERICS.RUNTIME_PARAMS (MB-RP-03)
-                chk(RegId_c, x"4F435003", "ID: register map version 3");
+                -- The ID of version 4 (MB-ID-01) and GENERICS.RUNTIME_PARAMS (MB-RP-03)
+                chk(RegId_c, x"4F435004", "ID: register map version 4");
                 check_value(word(1)(GenericsRuntimeParams_c), '1', ERROR, "GENERICS.RUNTIME_PARAMS in the file");
                 chk(RegGenerics_c, word(1), "GENERICS");
 

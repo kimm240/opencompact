@@ -244,7 +244,7 @@ entities that can also be used on their own around `ocp_core`. Specifications:
 [ocp_input_adapter](../hdl/ocp_input_adapter/docs/specification.md), [ocp_mib](../hdl/ocp_mib/docs/specification.md).
 
 Generics: all generics of `ocp_core` with the same names and meanings (`OutWidth_g` is the width of the words of the
-core), except `UseInLast_g`, which is always true, and:
+core), except `UseInLast_g`, which equals `UseEndMark_g`, and:
 
 | Generic | Default | Range | Description |
 | --- | --- | --- | --- |
@@ -253,28 +253,34 @@ core), except `UseInLast_g`, which is always true, and:
 | `UserWidth_g` | 1 | 1 to 64 | Width of the user signal of the SDU stream |
 | `UserLastMask_g`, `UserLastValue_g` | (others => '0') | `UserWidth_g` bits | End mark: an SDU with (`In_User` and `UserLastMask_g`) = `UserLastValue_g` is the last SDU of an image |
 | `UserErrorMask_g` | (others => '0') | `UserWidth_g` bits | Faults: an SDU with (`In_User` and `UserErrorMask_g`) /= 0 is faulty |
+| `LittleEndian_g` | false | false, true | Byte order of the sample containers: false big-endian, true little-endian |
+| `UseEndMark_g` | true | false, true | Image framing: true by the end mark of the SDUs, false by the sample count of an image (see below; `UserLastMask_g` and `UserLastValue_g` unused) |
 
 Ports: `In_Valid`, `In_Ready`, `In_Data`, `In_Keep`, `In_Last`, `In_User` (SDU stream); `Out_Valid`, `Out_Ready`,
 `Out_Data`, `Out_Keep`, `Out_Last`, `Out_Error` (compressed images); `S_AxiLite_*` (8-bit address, 32-bit data);
 `Lim_*`, `Ecc_Sec`, `Ecc_Ded`, `Ev_ImageError` and `ErrInj_*` as on `ocp_core`.
 
 SDUs: every SDU carries a whole number of samples in the input order, each in a container of ceil(D/8) bytes, the
-first byte of a container its most significant byte and the value in its D least significant bits (two's complement
-for signed samples); byte n of a beat is in bits 8n + 7 to 8n, all bytes are valid except in the last beat of an SDU,
-whose valid bytes are contiguous from byte 0. The user signal counts with the last beat of an SDU. `sdu_payload` of
-`tools/ocp_model.py` turns the samples of an image into this byte stream.
+first byte of a container its most significant byte (with `LittleEndian_g` its least significant byte) and the value
+in its D least significant bits (two's complement for signed samples); byte n of a beat is in bits 8n + 7 to 8n, all
+bytes are valid except in the last beat of an SDU, whose valid bytes are contiguous from byte 0. The user signal counts
+with the last beat of an SDU. `sdu_payload` of `tools/ocp_model.py` turns the samples of an image into this byte
+stream (`little_endian` for little-endian containers).
 
-Errors: an SDU that is flagged by `UserErrorMask_g` or does not hold a whole number of containers ends its image with an
-error, and the SDUs after it up to and including the next end mark are discarded; a lost or late end mark is handled by
-the image framing of the core (section 4.2). Every image with an error leaves as a packet with `Out_Error` on its last
-beat: aborted (the compressed image of the samples taken, section 4.2) or, when the faulty SDU completed the image, the
-complete compressed image. The channel specification lists the counter steps of every case.
+Errors (with the end mark): an SDU that is flagged by `UserErrorMask_g` or does not hold a whole number of containers
+ends its image with an error, and the SDUs after it up to and including the next end mark are discarded; a lost or
+late end mark is handled by the image framing of the core (section 4.2). Every image with an error leaves as a packet
+with `Out_Error` on its last beat: aborted (the compressed image of the samples taken, section 4.2) or, when the faulty
+SDU completed the image, the complete compressed image. The channel specification lists the counter steps of every
+case.
 
-Status registers: [register map](../hdl/ocp_mib/docs/register_map.md), C header `sw/ocp_regs.h`. ID 0x4F435003; the
+Status registers: [register map](../hdl/ocp_mib/docs/register_map.md), C header `sw/ocp_regs.h`. ID 0x4F435004
+(version 4 of the register map; 0x4F435003 up to OpenCompact 1.0.0, software that compares the ID updates it); the
 generics that define the compressed images (image size, dynamic range, order, output word size, coder, predictor,
 weights and coder parameters); 32-bit saturating counters IMAGES_DONE, IMAGES_ABORTED, SDU_ERRORS, SDUS_DISCARDED,
-ECC_CORRECTED and ECC_UNCORRECTABLE, each cleared by a write. `tools/ocp_mib_words.json` holds the expected
-configuration registers of the configurations of `tools/ocp_configs.py`.
+ECC_CORRECTED and ECC_UNCORRECTABLE, each cleared by a write; GENERICS shows the options of the channel
+(LITTLE_ENDIAN, COUNT_FRAMING). `tools/ocp_mib_words.json` holds the expected configuration registers of the
+configurations of `tools/ocp_configs.py`.
 
 Runtime configuration (`RuntimeConfig_g`, section 4.4): software writes the configuration of the next images into
 NEXT_X, NEXT_Y, NEXT_Z and NEXT_LIMITS (they read back what is written) and writes '1' to CONTROL.COMMIT. The COMMIT
@@ -294,22 +300,26 @@ dependent ones against the pending values: gamma\* against gamma0, vmax against 
 everything in one clock cycle; the parameter fields of SAMPLES to BLOCK then show the values of the last image that
 started. Fields of options not in use (M in BSQ order, the coder parameters of the other coders, K with band-varying
 accumulator initialisation) read zero and ignore writes. Without the runtime parameters the five registers read zero
-and ignore writes. GENERICS.RUNTIME_PARAMS shows the generic; the ID reads version 3 of the register map.
+and ignore writes. GENERICS.RUNTIME_PARAMS shows the generic.
 
 Integration with OpenSPP: connect the receive port of the Octet String Service (`M_Rx_*`, `DataWidth_g` =
 `InStreamWidth_g`) and set `UserWidth_g` = 22, `UserLastMask_g` = 22x"3FC000" and `UserLastValue_g` = 22x"004000" (the
 sender marks the last SDU of an image with the CPTP User Application value 1), `UserErrorMask_g` = 22x"003000" (Data
 Loss Indicator, bit 12, with the continuity check of the APID enabled; receive buffer error, bit 13).
 
-Sources without an image end mark: `ocp_channel` always ends an image at the end mark of an SDU. A source that cannot
-mark the last SDU of an image uses the blocks of `ocp_channel` around `ocp_core` with `UseInLast_g` = false instead:
-`ocp_input_adapter` with `UserErrorMask_g` as needed (with the end mark generics at their defaults it marks every SDU,
-which the core then ignores), `ocp_core`, which ends every image after NX NY NZ samples (CO-FR-01, section 4.2),
-`olo_base_wconv_n2m` from `OutWidth_g` to the width of the output stream, and `ocp_mib` with `Ev_ImageDone` from the
-last word of every compressed image and `Ev_ImageAborted` at '0'. A faulty SDU is then counted (SDU_ERRORS) but does not
-end its image: the images stay aligned only while the source delivers exactly NX NY NZ samples per image, and a lost or
-added sample shifts every later image until a reset. With the end mark, `ocp_channel` starts the next image at the next
-end mark instead. This assembly is not tested as a whole; its blocks are.
+Sources without an image end mark (`UseEndMark_g` = false): every image ends after its NX NY NZ samples, counted by
+`ocp_core` (`UseInLast_g` false, CO-FR-01), and the SDUs may begin and end anywhere in an image. The input adapter
+evaluates no end mark and discards nothing; an SDU flagged by `UserErrorMask_g` or with an incomplete container is
+counted in SDU_ERRORS and forwarded (an incomplete container completed with zero bytes), and the framing does not
+change: `Out_Error` and `Ev_ImageError` stay '0' and IMAGES_ABORTED zero. The images stay aligned only while the source
+delivers exactly NX NY NZ samples per image; a lost or added sample shifts every later image, which the channel cannot
+detect without the end mark. With the Data Loss Indicator of the source in `UserErrorMask_g`, the SDU after a loss
+counts in SDU_ERRORS, and the system resets the channel before the next image to restore the alignment. GENERICS
+shows the option (COUNT_FRAMING); the [channel specification](../hdl/ocp_channel/docs/specification.md) lists the
+counter steps (section 3).
+
+The options `LittleEndian_g` and `UseEndMark_g` = false are verified by simulation (TRL 3); the configurations at TRL 4
+(roadmap) use their defaults.
 
 ### 4.4 Runtime configuration
 
@@ -480,6 +490,7 @@ requirements of a mission is shown by a radiation test with the core in operatio
 | Images larger than the verified range (NX, NY, NZ and M up to 64, 64, 48 and 48 in the regression; the CCSDS test data set up to 66 columns, 513 rows and 239 bands) are simulated by the integrator with the image sizes of the mission | Larger images are synthesised but not simulated (section 2.5); a defect that depends on the image size would not show in the verification of the core |
 | With `UseInLast_g`, `In_Last` accompanies the last sample of every image | Otherwise every image is flagged and the samples up to the next `In_Last` are discarded (section 4.2) |
 | `ocp_channel`: every SDU carries a whole number of samples and no other bytes (no secondary header) | Every byte is sample data; an SDU with a partial sample ends its image with an error (section 4.3) |
+| `ocp_channel` with `UseEndMark_g` = false: the source delivers exactly NX NY NZ samples per image, and the system resets the channel after a lost SDU | Without the end mark the channel finds no image start again; every later image would be shifted (section 4.3) |
 | `ocp_channel`: a receiver that must identify the images with an error uses `Out_Error` or the counters | An image ended by a faulty last SDU is complete and has the bytes of a correct image (section 4.3) |
 | With `RuntimeConfig_g`: no periodic error limit updating, no band-dependent error limits, no header tables whose length depends on NZ, no supplementary information tables | The header and the quantizer follow the values of every image only for the other parameters; the elaboration stops otherwise (section 4.4) |
 | With `RuntimeConfig_g`, the configuration ports of `ocp_core` hold values in their ranges and change together in one clock cycle (`ocp_mib` checks the values and changes them together) | A value out of range is taken as the nearest valid value and reported by a simulation warning; inputs that change in different clock cycles around an image start can give the image a mix of values (section 4.4) |

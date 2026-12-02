@@ -25,7 +25,7 @@ package ocp_regs_pkg is
     -----------------------------------------------------------------------------------------------
     -- Identification
     -----------------------------------------------------------------------------------------------
-    constant RegMapId_c : std_logic_vector(31 downto 0) := x"4F435003";
+    constant RegMapId_c : std_logic_vector(31 downto 0) := x"4F435004";
 
     -----------------------------------------------------------------------------------------------
     -- Register addresses (byte addresses)
@@ -76,6 +76,8 @@ package ocp_regs_pkg is
     constant GenericsOutBytesHi_c       : natural := 13;
     constant GenericsSampleBytesLo_c    : natural := 14;
     constant GenericsSampleBytesHi_c    : natural := 16;
+    constant GenericsCountFraming_c     : natural := 21;
+    constant GenericsLittleEndian_c     : natural := 20;
     constant GenericsRuntimeParams_c    : natural := 19;
     constant GenericsRuntimeConfig_c    : natural := 18;
     constant GenericsSpeculation_c      : natural := 17;
