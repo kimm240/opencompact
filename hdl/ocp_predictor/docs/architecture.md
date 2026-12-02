@@ -139,7 +139,9 @@ The weight update scaling exponent is held as rho(t) + D - Omega, the exponent o
 weight exponent offset (4.10.3). Its range is the set of values it takes: rho(t) = clip(vmin + floor((t - NX) / t_inc),
 vmin, vmax) (4.10.2) lies between vmin and vmax for every t, and vmin and vmax are the generics or, with
 `RuntimeParams_g`, the values of the image, which the interface restricts to -6 <= vmin <= vmax <= 9 (`ocp_core`
-limits them, CO-RP-02). Both ends occur: vmin at t = 0 of every band, vmax once (t - NX) / t_inc reaches vmax - vmin.
+limits them, CO-RP-02); the fields that carry the values of the image have the range -6 to 9 as well, so that also
+their initial values lie in it. Both ends occur: vmin at t = 0 of every band, vmax once (t - NX) / t_inc reaches
+vmax - vmin.
 The register and the shifters of the weight increments (two per weight, for both signs of the error) therefore have
 the width of these values and no more. With the full integer range of -64 to 63 the width of the shifters depended on
 whether the synthesis tool proved the sign bit constant: in the c11 configuration on PolarFire (Synplify) small

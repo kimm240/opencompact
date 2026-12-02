@@ -717,8 +717,8 @@ architecture rtl of ocp_predictor is
         RunRows  : std_logic;
         -- Runtime parameters: log2 t_inc, vmin and vmax of the image (no bits without them)
         TInc     : natural range 0 to 15 * toInt(RuntimeParams_g);
-        Vmin     : integer range -16 * toInt(RuntimeParams_g) to 15 * toInt(RuntimeParams_g);
-        Vmax     : integer range -16 * toInt(RuntimeParams_g) to 15 * toInt(RuntimeParams_g);
+        Vmin     : integer range -6 * toInt(RuntimeParams_g) to 9 * toInt(RuntimeParams_g);
+        Vmax     : integer range -6 * toInt(RuntimeParams_g) to 9 * toInt(RuntimeParams_g);
     end record;
 
     type ItemArr_t is array (0 to NSt_c - 1) of Item_r;
@@ -807,8 +807,8 @@ architecture rtl of ocp_predictor is
         RunRows  : std_logic;
         -- Runtime parameters of the image at the issue stage (no bits without them)
         CurTInc  : natural range 0 to 15 * toInt(RuntimeParams_g);
-        CurVmin  : integer range -16 * toInt(RuntimeParams_g) to 15 * toInt(RuntimeParams_g);
-        CurVmax  : integer range -16 * toInt(RuntimeParams_g) to 15 * toInt(RuntimeParams_g);
+        CurVmin  : integer range -6 * toInt(RuntimeParams_g) to 9 * toInt(RuntimeParams_g);
+        CurVmax  : integer range -6 * toInt(RuntimeParams_g) to 9 * toInt(RuntimeParams_g);
     end record;
 
     signal r, r_next : TwoProcess_r;
