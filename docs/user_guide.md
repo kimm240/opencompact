@@ -274,7 +274,8 @@ with `Out_Error` on its last beat: aborted (the compressed image of the samples 
 SDU completed the image, the complete compressed image. The channel specification lists the counter steps of every
 case.
 
-Status registers: [register map](../hdl/ocp_mib/docs/register_map.md), C header `sw/ocp_regs.h`. ID 0x4F435004; the
+Status registers: [register map](../hdl/ocp_mib/docs/register_map.md), C header `sw/ocp_regs.h`. ID 0x4F435004
+(version 4 of the register map; 0x4F435003 up to OpenCompact 1.0.0, software that compares the ID updates it); the
 generics that define the compressed images (image size, dynamic range, order, output word size, coder, predictor,
 weights and coder parameters); 32-bit saturating counters IMAGES_DONE, IMAGES_ABORTED, SDU_ERRORS, SDUS_DISCARDED,
 ECC_CORRECTED and ECC_UNCORRECTABLE, each cleared by a write; GENERICS shows the options of the channel

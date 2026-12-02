@@ -17,9 +17,14 @@ testbenches or the interfaces is a patch release.
   ends after its NX NY NZ samples, the SDUs need no end mark and may cross the image boundaries, nothing is discarded,
   and faulty SDUs are counted without changing the framing (requirement CH-FN-04, user guide section 4.3). It replaces
   the assembly of the blocks of the channel that the user guide described for such sources.
-- Register map version 4 (ID 0x4F435004): GENERICS.LITTLE_ENDIAN and GENERICS.COUNT_FRAMING report the options; both
-  read '0' with the defaults, every other register is unchanged.
+- GENERICS.LITTLE_ENDIAN and GENERICS.COUNT_FRAMING of `ocp_mib` report the options; both read '0' with the defaults.
 - The new options are verified by simulation (TRL 3); the configurations at TRL 4 use their defaults.
+
+### Changed
+
+- Register map version 4: the register ID reads 0x4F435004 (0x4F435003 up to 1.0.0). Software that compares the ID
+  with the value of version 3 updates it; every other register keeps its offset, fields and values with the default
+  generics.
 
 ## [1.0.0] - 2026-12-01
 
