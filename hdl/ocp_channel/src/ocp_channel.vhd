@@ -7,8 +7,9 @@
 -- Description
 ---------------------------------------------------------------------------------------------------
 -- OpenCompact compression channel: SDUs of samples in (ocp_input_adapter), compression with
--- ocp_core and its image framing, every compressed image out as one packet of a byte stream, and
--- the status registers (ocp_mib) on an AXI4-Lite slave.
+-- ocp_core and its image framing (the end mark of the SDUs, or the sample count of an image), every
+-- compressed image out as one packet of a byte stream, and the status registers (ocp_mib) on an
+-- AXI4-Lite slave.
 --
 -- Documentation: hdl/ocp_channel/docs/specification.md
 
@@ -20,6 +21,7 @@ library ieee;
     use ieee.numeric_std.all;
 
 library olo;
+    use olo.olo_base_pkg_math.all;
 
 library work;
     use work.ocp_pkg.all;
@@ -104,6 +106,12 @@ entity ocp_channel is
         -- Streams: SDU stream and compressed image stream in bits (8, 16, 32, 64 or 128)
         InStreamWidth_g        : positive                                   := 128;
         OutStreamWidth_g       : positive                                   := 128;
+        -- Byte order of the sample containers in the SDUs: false big-endian, true little-endian
+        LittleEndian_g         : boolean                                    := false;
+        -- Image framing: true the end mark of an SDU ends an image (ocp_core with UseInLast_g), false
+        -- every image ends after its NX NY NZ samples (no end mark; UserLastMask_g and UserLastValue_g
+        -- unused, no SDU discarded)
+        UseEndMark_g           : boolean                                    := true;
         -- User signal of the SDU stream: end mark (In_User and UserLastMask_g) = UserLastValue_g,
         -- faulty SDU (In_User and UserErrorMask_g) /= 0
         UserWidth_g            : positive range 1 to 64                     := 1;
@@ -114,8 +122,8 @@ entity ocp_channel is
     port (
         Clk               : in    std_logic;
         Rst               : in    std_logic;
-        -- SDU stream: big-endian sample containers of ceil(D/8) bytes, a whole number per SDU; byte n of
-        -- a beat in In_Data(8n + 7 downto 8n); all bytes valid except in the last beat of an SDU
+        -- SDU stream: sample containers of ceil(D/8) bytes (LittleEndian_g), a whole number per SDU;
+        -- byte n of a beat in In_Data(8n + 7 downto 8n); all bytes valid except in the last beat of an SDU
         In_Valid          : in    std_logic;
         In_Ready          : out   std_logic;
         In_Data           : in    std_logic_vector(InStreamWidth_g - 1 downto 0);
@@ -168,6 +176,13 @@ end entity;
 -- Architecture
 ---------------------------------------------------------------------------------------------------
 architecture rtl of ocp_channel is
+
+    -- End mark of the input adapter: without the end mark every SDU carries it (mask and value zero), so
+    -- that the adapter never discards; the core then ignores the image end marker and its error flag
+    constant NoUser_c    : std_logic_vector(UserWidth_g - 1 downto 0) := (others => '0');
+    constant LastMask_c  : std_logic_vector(UserWidth_g - 1 downto 0) := choose(UseEndMark_g, UserLastMask_g, NoUser_c);
+    constant LastValue_c : std_logic_vector(UserWidth_g - 1 downto 0) := choose(UseEndMark_g, UserLastValue_g,
+                                                                                NoUser_c);
 
     -- Samples to the core
     signal SmpValid : std_logic;
@@ -244,9 +259,10 @@ begin
         generic map (
             InWidth_g       => InStreamWidth_g,
             DynamicRange_g  => DynamicRange_g,
+            LittleEndian_g  => LittleEndian_g,
             UserWidth_g     => UserWidth_g,
-            UserLastMask_g  => UserLastMask_g,
-            UserLastValue_g => UserLastValue_g,
+            UserLastMask_g  => LastMask_c,
+            UserLastValue_g => LastValue_c,
             UserErrorMask_g => UserErrorMask_g
         )
         port map (
@@ -326,7 +342,7 @@ begin
             BlockSize_g            => BlockSize_g,
             RestrictedCodes_g      => RestrictedCodes_g,
             RefInterval_g          => RefInterval_g,
-            UseInLast_g            => true,
+            UseInLast_g            => UseEndMark_g,
             RuntimeConfig_g        => RuntimeConfig_g,
             RuntimeParams_g        => RuntimeParams_g,
             OutWidth_g             => OutWidth_g,
@@ -459,6 +475,8 @@ begin
             OutStreamWidth_g       => OutStreamWidth_g,
             OutWidth_g             => OutWidth_g,
             Speculation_g          => Speculation_g,
+            LittleEndian_g         => LittleEndian_g,
+            UseEndMark_g           => UseEndMark_g,
             XSize_g                => XSize_g,
             YSize_g                => YSize_g,
             ZSize_g                => ZSize_g,
