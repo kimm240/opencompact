@@ -23,6 +23,7 @@ coverage is in [coverage.md](../../../docs/coverage.md). The tests of the CCSDS 
 | `ocp_core_tb` `test_runtime_range` (TC-CO-60) | 3 (rp01 to rp03, 46, 44 and 21 images), each also with `UseInLast_g` | 6 |
 | `ocp_core_tb` `test_runtime_queue` (TC-CO-61) | 6 (rp01 to rp04; rp01 and rp03 also with the output held after the header of a larger first image, `_hold`), each also with `UseInLast_g` | 12 |
 | `ocp_core_tb` `test_idle` (TC-CO-65) | 8, four with `UseInLast_g` (section 9) | 8 |
+| `ocp_core_tb` `test_golden` l01_bsq_nz512_last (TC-CO-69, `OCP_LARGE`) | 1: 8 x 8 x 512 samples in BSQ order with the image framing, 2026-12-02 with GHDL 6.0.0 locally (31 minutes); the CI job `ghdl-large` runs it for every release | 1 |
 | `ocp_bit_packer_tb` `test_random` | 30 | 30 |
 | `ocp_bit_packer_tb` `test_byte_order` | 5 | 5 |
 | `ocp_core_tb` `test_golden` with the CCSDS test data set | 300 (75 of them with back pressure), each also with `UseInLast_g` | 600 |
@@ -154,7 +155,7 @@ Generics of `ocp_core` (simulated: in a test of the regression or of the CCSDS t
 
 | Generic | Declared range | Enforced by | Simulated values | Synthesised values |
 | --- | --- | --- | --- | --- |
-| `XSize_g`, `YSize_g`, `ZSize_g` | 1 to 65536; width 1 only with reduced prediction and column-oriented local sums | Type; `ocp_predictor` (width 1) | NX 1 to 64, NY 1 to 64, NZ 1 to 48; the test data set NX up to 66, NY up to 513, NZ up to 239 | The simulated values and 65536 for each, with the other dimensions at 1 or 2; width 1 with full prediction stops |
+| `XSize_g`, `YSize_g`, `ZSize_g` | 1 to 65536; width 1 only with reduced prediction and column-oriented local sums | Type; `ocp_predictor` (width 1) | NX 1 to 64, NY 1 to 64, NZ 1 to 48; NZ 512 in BSQ order (l01, TC-CO-69); the test data set NX up to 66, NY up to 513, NZ up to 239 | The simulated values and 65536 for each, with the other dimensions at 1 or 2; width 1 with full prediction stops |
 | `SubFrameDepth_g` | 1 to NZ (BI order) | Type; `ocp_core` (CO-CF-01) | 1 to 48; the test data set up to 32 | 1 to 48 and 65536; NZ + 1 stops |
 | `DynamicRange_g` | 2 to 32 | Type | 2 to 32 (16 values) | 2 to 32 (16 values) |
 | `SignedSamples_g`, `EncodingOrder_g`, `EntropyCoder_g`, `PredictionMode_g`, `LocalSum_g`, `Fidelity_g` | Boolean and the names of the standard's options | Type; `ocp_pkg` (string decoding) | Every value | Every value |

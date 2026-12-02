@@ -51,7 +51,8 @@ These are verified by simulation only:
 
 The core compresses the test images of 38 configurations, which cover every option of CCSDS 123.0-B-2, and of 24 random
 configurations identically to the CNES reference software, in GHDL and in QuestaSim, at up to one sample per clock
-cycle, and reproduces the compressed images of 300 vectors of the CCSDS test data set. Unit testbenches verify the
+cycle, and reproduces the compressed images of 300 vectors of the CCSDS test data set; the tests of a release add an
+image of 512 bands in BSQ order. Unit testbenches verify the
 predictor, the entropy coders and the bit packer; error injection reaches every memory; resets at random times are
 followed by correct images; images with an early or a missing image end marker are flagged and followed by correct
 images (image framing); with the runtime configuration and the runtime parameters, sequences of images with their own

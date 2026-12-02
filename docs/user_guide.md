@@ -100,9 +100,11 @@ With `RuntimeConfig_g` it is not used.
 The elaboration stops for parameter values that the standard does not allow (section 7). Every value of a generic that
 changes the structure of the core is simulated, and the bounds of every numeric range are synthesised; the
 verification report of `ocp_core` lists the simulated and synthesised values of every generic. The image dimensions
-are verified in part: NX, NY, NZ and M are simulated from 1 to 64, 64, 48 and 48 (the CCSDS test data set reaches 66
-columns, 513 rows, 239 bands and M = 32) and synthesised in these ranges and at 65536, with the other dimensions at 1
-or 2. Larger images are not verified.
+are verified in part: NX, NY, NZ and M are simulated from 1 to 64, 64, 48 and 48 in the regression of every change
+(the CCSDS test data set reaches 66 columns, 513 rows, 239 bands and M = 32), NZ up to 512 in BSQ order in one
+configuration of the tests of every release (8 x 8 samples in 512 bands, 32768 samples: `l01_bsq_nz512`), and the
+dimensions are synthesised in these ranges and at 65536, with the other dimensions at 1 or 2. Larger images are not
+verified.
 
 The supplementary information tables are given as their encoded subpart: per table the 16 bits of table type, purpose,
 structure and user-defined data, then the Table Data subblock with its fill bits (5.3.2.3). The function
@@ -475,7 +477,7 @@ requirements of a mission is shown by a radiation test with the core in operatio
 | The hybrid coder needs the end of the compressed image to decode it in reverse; `Out_Last` marks it | CCSDS 5.4.3.3.1 |
 | A block that frames the compressed image stream (packetizer, chunker) is reset in the same clock cycle as the core | A reset during an image ends its packet without `Out_Last` (section 3); a block that keeps its state adds the next image to the open packet |
 | TMR of the synthesis tool enabled for the core | The core protects its memories itself and relies on TMR for all other logic (section 6) |
-| Images larger than the verified range (NX, NY, NZ and M up to 64, 64, 48 and 48 in the regression; the CCSDS test data set up to 66 columns, 513 rows and 239 bands) are simulated by the integrator with the image sizes of the mission | Larger images are synthesised but not simulated (section 2.5); a defect that depends on the image size would not show in the verification of the core |
+| Images larger than the verified range (NX, NY, NZ and M up to 64, 64, 48 and 48 in the regression; NZ up to 512 in BSQ order in the tests of a release; the CCSDS test data set up to 66 columns, 513 rows and 239 bands) are simulated by the integrator with the image sizes of the mission | Larger images are synthesised but not simulated (section 2.5); a defect that depends on the image size would not show in the verification of the core |
 | With `UseInLast_g`, `In_Last` accompanies the last sample of every image | Otherwise every image is flagged and the samples up to the next `In_Last` are discarded (section 4.2) |
 | `ocp_channel`: every SDU carries a whole number of samples and no other bytes (no secondary header) | Every byte is sample data; an SDU with a partial sample ends its image with an error (section 4.3) |
 | `ocp_channel`: a receiver that must identify the images with an error uses `Out_Error` or the counters | An image ended by a faulty last SDU is complete and has the bytes of a correct image (section 4.3) |

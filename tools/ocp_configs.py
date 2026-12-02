@@ -491,6 +491,18 @@ RANDOM = {"r{:02d}_random".format(s): random_config(s) for s in range(1, 25)}
 # All configurations with golden data
 ALL = dict(CONFIGS, **RANDOM)
 
+# Large image dimensions: configurations whose simulation takes too long for the regression of every change. The core
+# testbench runs them when the environment variable OCP_LARGE is set (the CI job of a release, .github/workflows/ci.yml)
+LARGE = {
+    # 512 bands in BSQ order (a hyperspectral image band by band): full prediction with three prediction bands, wide
+    # neighbor-oriented local sums, sample-adaptive coder, lossless; 32768 samples
+    "l01_bsq_nz512": cfg(
+        large_n_x=8, large_n_y=8, large_n_z=512, large_d=16, sample_encoding_order=1, large_m=0, large_b=2,
+        large_p=3, large_omega=13, large_r=64, log_two_t_inc=6, v_min=-1, v_max=3,
+        large_u_max=18, gamma_star=6, gamma_0=1, k_prime_prime_vector=[4],
+        image="scene", seed=39),
+}
+
 # ------------------------------------------------------------------------------------------------
 # Runtime configurations (RuntimeConfig_g): the image dimensions of a configuration are the maxima; every image of a
 # sequence takes its own NX, NY, NZ and band-independent error limit values (CO-RC-01, CO-RC-02). In BI order the

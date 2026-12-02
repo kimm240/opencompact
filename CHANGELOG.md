@@ -8,6 +8,13 @@ testbenches or the interfaces is a patch release.
 
 ## [Unreleased]
 
+### Added
+
+- A configuration with large image dimensions in the tests of every release: 512 bands in BSQ order (`l01_bsq_nz512`,
+  8 x 8 x 512 samples), compared with the CNES reference software (TC-CO-69). The CI job `ghdl-large` runs it on pull
+  requests to `main`, on `main` and on a manual run (`OCP_LARGE`); the user guide states the verified image dimensions
+  (sections 2.5 and 7).
+
 ## [1.0.0] - 2026-12-01
 
 First release at TRL 4: the core was tested on hardware in the laboratory, in the four configurations of the
