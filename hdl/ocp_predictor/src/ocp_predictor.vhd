@@ -207,6 +207,12 @@ architecture rtl of ocp_predictor is
     constant OutW_c    : positive := maximum(D_c, 16);
     constant VW_c      : positive := maximum(R_c - Om_c - 1, maximum(D_c, 17) + 4);
 
+    -- Range of rho(t) + D - Omega (CCSDS 4.10.2): rho(t) is clipped to vmin to vmax, of the generics or, with
+    -- RuntimeParams_g, of the image (-6 <= vmin <= vmax <= 9); the pipeline field holds exactly these values, so that
+    -- its register and the shifters of the weight increments (4.10.3) have the width of the values that occur
+    constant RhoMin_c : integer := sel(RuntimeParams_g, -6, WeightUpdateVmin_g) + D_c - Om_c;
+    constant RhoMax_c : integer := sel(RuntimeParams_g, 9, WeightUpdateVmax_g) + D_c - Om_c;
+
     -- Counters
     constant XW_c : positive := log2ceil(XSize_g + 1);
     constant YW_c : positive := log2ceil(YSize_g + 1);
@@ -660,7 +666,7 @@ architecture rtl of ocp_predictor is
         RelLim   : unsigned(15 downto 0);
         Phi      : natural range 0 to 15;
         Psi      : natural range 0 to 15;
-        Rho      : integer range -64 to 63;
+        Rho      : integer range RhoMin_c to RhoMax_c;
         -- Local sum, local differences
         Sigma    : signed(SW_c + 2 downto 0);
         U        : DiffArr_t;

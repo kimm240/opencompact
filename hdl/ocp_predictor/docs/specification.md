@@ -136,3 +136,4 @@ Per-band tables are `integer_vector` generics; the last element repeats for the 
 | --- | --- |
 | Periodic error limit updating needs BI order | CCSDS 4.8.2.4.4 |
 | An image of width 1 needs reduced prediction and column-oriented local sums | CCSDS 4.3.1, 4.4.1; checked by an assertion during elaboration |
+| With `RuntimeParams_g` true, -6 <= `Cfg_WeightVmin` <= `Cfg_WeightVmax` <= 9 | CCSDS 4.10.2; the range of the weight update scaling exponent (architecture section 6); `ocp_core` limits the values (CO-RP-02) |
