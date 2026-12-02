@@ -26,6 +26,10 @@ _last): In_Last on the last sample of every image; without it In_Last is random 
 When the environment variable OCP_TESTVECTORS names a directory prepared by tools/ocp_testvectors.py, test_golden
 also runs one configuration per test vector of the CCSDS test data set (tv_<number>, also with the suffix _last).
 
+When the environment variable OCP_LARGE is set (to any value but 0), test_golden also runs the configurations with
+large image dimensions (LARGE of tools/ocp_configs.py, suffix _last: with the image framing): one image, the
+throughput against the model. The CI runs them in the job of a release.
+
 ocp_bit_packer_tb:
 
 - test_random: interface widths and output word sizes with random codewords
@@ -323,3 +327,15 @@ def configure(lib):
             if n % 4 == 3:
                 gen.update(InGapPct_g=30, OutStallPct_g=60)
             add(golden, name, gen)
+
+    # Large image dimensions (TC-CO-69): with the image framing, one image, the acceptance of the samples in the cycles
+    # of the throughput model
+    if os.environ.get("OCP_LARGE", "0") not in ("", "0"):
+        for name, cfg in ocp_configs.LARGE.items():
+            gen = ocp_generics.generics(cfg)
+            gen["GoldenDir_g"] = (ROOT / "tb" / "golden" / name).as_posix()
+            gen["Images_g"] = 1
+            gen["MaxBytes_g"] = ocp_model.max_image_bytes(cfg)
+            gen["OutWidth_g"] = 32
+            gen["ExpCycles_g"] = ocp_throughput.issue_span(gen, images=1)
+            golden.add_config(name=name + "_last", generics=dict(gen, UseInLast_g=True))
