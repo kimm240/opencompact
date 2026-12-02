@@ -31,11 +31,12 @@ The ID register reads 0x4F435004.
 | 0x028 | [ADAPTIVE](#adaptive) | Sample-adaptive or hybrid entropy coder (CCSDS 5.3.4.2, 5.3.4.3); zero with the block-adaptive coder; with the runtime parameters the values of the last image that started (ACCU_INIT only with an accumulator initialisation constant) |
 | 0x02C | [BLOCK](#block) | Block-adaptive entropy coder (CCSDS 5.3.4.4); zero with the other coders; REF_INTERVAL with the runtime parameters of the last image that started |
 | 0x040 | [IMAGES_DONE](#images_done) | Compressed images output without error |
-| 0x044 | [IMAGES_ABORTED](#images_aborted) | Compressed images output with an error: aborted, ended by a faulty SDU, or with a missing end mark |
+| 0x044 | [IMAGES_ABORTED](#images_aborted) | Compressed images output with an error: aborted, ended by a faulty SDU, with a missing end mark, or flagged by a double memory error (IMAGES_ECC) |
 | 0x048 | [SDU_ERRORS](#sdu_errors) | Faulty SDUs forwarded (flagged by the user signal or not a whole number of samples) |
 | 0x04C | [SDUS_DISCARDED](#sdus_discarded) | SDUs discarded after a faulty SDU, up to the end of its image |
 | 0x050 | [ECC_CORRECTED](#ecc_corrected) | Corrected single bit errors in the memories of the compressor (clock cycles with at least one) |
 | 0x054 | [ECC_UNCORRECTABLE](#ecc_uncorrectable) | Detected double bit errors in the memories of the compressor (clock cycles with at least one) |
+| 0x058 | [IMAGES_ECC](#images_ecc) | Compressed images output with the flag of a double memory error: the images in the compressor when a double error was detected (ECC_IMAGE_ERROR; zero otherwise); also counted in IMAGES_ABORTED |
 | 0x060 | [CONTROL](#control) | Runtime configuration: commands (zero without the runtime configuration) |
 | 0x064 | [STATUS](#status) | Runtime configuration: state (zero without the runtime configuration) |
 | 0x068 | [NEXT_X](#next_x) | Runtime configuration: image width NX of the next images (zero without the runtime configuration) |
@@ -65,6 +66,7 @@ Address 0x004: Implementation generics of the channel.
 
 | Bits | Field | Access | Reset | Description |
 | --- | --- | --- | --- | --- |
+| 22 | ECC_IMAGE_ERROR | RO | EccImageError_g | Image flag of double memory errors: a detected double error flags the images in the compressor with Out_Error, counted in IMAGES_ECC |
 | 21 | COUNT_FRAMING | RO | not UseEndMark_g | Image framing by the sample count: every image ends after its NX NY NZ samples, the SDUs carry no end mark ('0': the end mark of an SDU ends an image) |
 | 20 | LITTLE_ENDIAN | RO | LittleEndian_g | Byte order of the sample containers in the SDUs: '1' little-endian, '0' big-endian |
 | 19 | RUNTIME_PARAMS | RO | RuntimeParams_g | Runtime parameters: user-defined data, M, the weight update and the entropy coder parameters (NEXT_SAMPLES to NEXT_BLOCK) |
@@ -192,7 +194,8 @@ Address 0x040: Compressed images output without error.
 
 ### IMAGES_ABORTED
 
-Address 0x044: Compressed images output with an error: aborted, ended by a faulty SDU, or with a missing end mark.
+Address 0x044: Compressed images output with an error: aborted, ended by a faulty SDU, with a missing end mark, or
+flagged by a double memory error (IMAGES_ECC).
 
 | Bits | Field | Access | Reset | Description |
 | --- | --- | --- | --- | --- |
@@ -229,6 +232,15 @@ Address 0x054: Detected double bit errors in the memories of the compressor (clo
 | Bits | Field | Access | Reset | Description |
 | --- | --- | --- | --- | --- |
 | 31:0 | COUNT | RC | 0 | Errors |
+
+### IMAGES_ECC
+
+Address 0x058: Compressed images output with the flag of a double memory error: the images in the compressor when a
+double error was detected (ECC_IMAGE_ERROR; zero otherwise); also counted in IMAGES_ABORTED.
+
+| Bits | Field | Access | Reset | Description |
+| --- | --- | --- | --- | --- |
+| 31:0 | COUNT | RC | 0 | Images |
 
 ### CONTROL
 

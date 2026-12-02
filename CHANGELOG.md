@@ -17,9 +17,22 @@ testbenches or the interfaces is a patch release.
   ends after its NX NY NZ samples, the SDUs need no end mark and may cross the image boundaries, nothing is discarded,
   and faulty SDUs are counted without changing the framing (requirement CH-FN-04, user guide section 4.3). It replaces
   the assembly of the blocks of the channel that the user guide described for such sources.
-- Register map version 4 (ID 0x4F435004): GENERICS.LITTLE_ENDIAN and GENERICS.COUNT_FRAMING report the options; both
-  read '0' with the defaults, every other register is unchanged.
+- Image flag of double memory errors: generic `EccImageError_g` (default false) of `ocp_core` and `ocp_channel`; with
+  true a detected double error sets `Out_Error` and the new output `Out_EccError` of `ocp_core` on the last word of
+  every image in the core at that time, so that the system can discard the images that the error may have falsified
+  (requirements CO-EF-01 to CO-EF-03, CH-FN-05, user guide section 4.1). The new counter IMAGES_ECC of `ocp_mib`
+  counts these images.
+- Register map version 4 (ID 0x4F435004): GENERICS.LITTLE_ENDIAN, GENERICS.COUNT_FRAMING and GENERICS.ECC_IMAGE_ERROR
+  report the options, and IMAGES_ECC (0x058) exists with `EccImageError_g`; the fields read '0' with the defaults, and
+  every other register is unchanged.
 - The new options are verified by simulation (TRL 3); the configurations at TRL 4 use their defaults.
+
+### Changed
+
+- Error injection (`ErrInj_*` of `ocp_core` and `ocp_channel`): a single error now flips the data bit at Hamming
+  position 3 of the SECDED codeword and a double error the data bits at positions 3 and 5, instead of the parity bits
+  0 and 1. A corrected single error thereby proves that the core uses the corrected data, and a double error falsifies
+  the data read. With the injection inputs at '0', as in operation, nothing changes.
 
 ## [1.0.0] - 2026-12-01
 

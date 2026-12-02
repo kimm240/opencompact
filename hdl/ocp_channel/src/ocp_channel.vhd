@@ -112,6 +112,9 @@ entity ocp_channel is
         -- every image ends after its NX NY NZ samples (no end mark; UserLastMask_g and UserLastValue_g
         -- unused, no SDU discarded)
         UseEndMark_g           : boolean                                    := true;
+        -- Image flag of double memory errors of ocp_core: Out_Error on the packets of the images in the core
+        -- when a double error was detected, counted in IMAGES_ECC
+        EccImageError_g        : boolean                                    := false;
         -- User signal of the SDU stream: end mark (In_User and UserLastMask_g) = UserLastValue_g,
         -- faulty SDU (In_User and UserErrorMask_g) /= 0
         UserWidth_g            : positive range 1 to 64                     := 1;
@@ -136,7 +139,8 @@ entity ocp_channel is
         Lim_Data          : in    std_logic_vector(15 downto 0) := (others => '0');
         -- Compressed images, one packet per image: byte n of a beat in Out_Data(8n + 7 downto 8n), the
         -- first byte of the image in bits 7:0; all bytes valid except in the last beat, contiguous from
-        -- byte 0; Out_Error with Out_Last for an image with an error
+        -- byte 0; Out_Error with Out_Last for an image with an error (framing error, or with EccImageError_g a
+        -- detected double memory error)
         Out_Valid         : out   std_logic;
         Out_Ready         : in    std_logic;
         Out_Data          : out   std_logic_vector(OutStreamWidth_g - 1 downto 0);
@@ -198,12 +202,14 @@ architecture rtl of ocp_channel is
     signal WordKeep  : std_logic_vector(OutWidth_g / 8 - 1 downto 0);
     signal WordLast  : std_logic;
     signal WordError : std_logic;
+    signal WordEcc   : std_logic;
 
     -- Events
     signal EvSduError     : std_logic;
     signal EvSduDiscarded : std_logic;
     signal EvImageDone    : std_logic;
     signal EvImageAborted : std_logic;
+    signal EvImageEcc     : std_logic;
     signal EccSec         : std_logic;
     signal EccDed         : std_logic;
 
@@ -343,6 +349,7 @@ begin
             RestrictedCodes_g      => RestrictedCodes_g,
             RefInterval_g          => RefInterval_g,
             UseInLast_g            => UseEndMark_g,
+            EccImageError_g        => EccImageError_g,
             RuntimeConfig_g        => RuntimeConfig_g,
             RuntimeParams_g        => RuntimeParams_g,
             OutWidth_g             => OutWidth_g,
@@ -366,6 +373,7 @@ begin
             Out_Keep           => WordKeep,
             Out_Last           => WordLast,
             Out_Error          => WordError,
+            Out_EccError       => WordEcc,
             Ecc_Sec            => EccSec,
             Ecc_Ded            => EccDed,
             Ev_ImageError      => Ev_ImageError,
@@ -411,6 +419,7 @@ begin
     -- Image counters at the output of the core
     EvImageDone    <= WordValid and WordReady and WordLast and not WordError;
     EvImageAborted <= WordValid and WordReady and WordLast and WordError;
+    EvImageEcc     <= WordValid and WordReady and WordLast and WordEcc;
 
     -----------------------------------------------------------------------------------------------
     -- Output adapter: words of the core to beats of the output stream
@@ -477,6 +486,7 @@ begin
             Speculation_g          => Speculation_g,
             LittleEndian_g         => LittleEndian_g,
             UseEndMark_g           => UseEndMark_g,
+            EccImageError_g        => EccImageError_g,
             XSize_g                => XSize_g,
             YSize_g                => YSize_g,
             ZSize_g                => ZSize_g,
@@ -548,6 +558,7 @@ begin
             Ev_SduDiscarded       => EvSduDiscarded,
             Ecc_Sec               => EccSec,
             Ecc_Ded               => EccDed,
+            Ev_ImageEcc           => EvImageEcc,
             Cfg_XSize             => CfgXSize,
             Cfg_YSize             => CfgYSize,
             Cfg_ZSize             => CfgZSize,

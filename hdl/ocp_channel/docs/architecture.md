@@ -46,11 +46,16 @@ beat (CH-TP-01). With `OutStreamWidth_g` below `OutWidth_g` the output stream li
 | --- | --- |
 | `Ev_ImageDone` | Last word of an image taken from the core with `Out_Error` = '0' |
 | `Ev_ImageAborted` | Last word of an image taken from the core with `Out_Error` = '1' |
+| `Ev_ImageEcc` | Last word of an image taken from the core with `Out_EccError` = '1' (`EccImageError_g`) |
 | `Ev_SduError`, `Ev_SduDiscarded` | Input adapter |
 | `Ecc_Sec`, `Ecc_Ded` | Core |
 
-The core pulses `Ev_ImageError` once for every image with an error and flags the last word of the same image with
-`Out_Error` (CO-FR-05, CO-FR-06), so IMAGES_ABORTED counts the images with `Ev_ImageError`. Counting both image
+The core pulses `Ev_ImageError` once for every image with a framing error and flags the last word of the same image
+with `Out_Error` (CO-FR-05, CO-FR-06), so without `EccImageError_g` IMAGES_ABORTED counts the images with
+`Ev_ImageError`. With `EccImageError_g` the core also sets `Out_Error` and `Out_EccError` on the last word of every
+image that was in the core at a double memory error (CO-EF-01); IMAGES_ABORTED then counts these images as well, and
+IMAGES_ECC counts them alone. The output adapter carries `Out_Error` of the core to the last beat of the packet, so the
+flag needs no further logic in the channel; `Out_EccError` only feeds the counter. Counting both image
 counters at the output of the core keeps IMAGES_DONE + IMAGES_ABORTED equal to the number of images that have left
 the core at any time.
 
