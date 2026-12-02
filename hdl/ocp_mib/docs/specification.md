@@ -17,7 +17,7 @@ map](register_map.md) and the C header `sw/ocp_regs.h` from it.
 | ID | Requirement | CCSDS |
 | --- | --- | --- |
 | MB-IF-01 | The MIB shall provide an AXI4-Lite slave with 8-bit byte addresses and 32-bit data; every access shall complete with the response OKAY, reads of unused addresses and bits shall return zero, and writes to read-only registers shall have no effect. | none |
-| MB-IF-02 | The MIB shall take one-cycle event pulses: image done, image aborted, faulty SDU, discarded SDU, corrected and detected memory error. | none |
+| MB-IF-02 | The MIB shall take one-cycle event pulses: image done, image aborted, faulty SDU, discarded SDU, corrected and detected memory error, image with the flag of a double memory error. | none |
 
 ### 2.2 Registers
 
@@ -28,6 +28,7 @@ map](register_map.md) and the C header `sw/ocp_regs.h` from it.
 | MB-CN-01 | Every event pulse shall increment its 32-bit counter by one; a counter shall saturate at 2^32 - 1. | none |
 | MB-CN-02 | A write to a counter register shall clear that counter; an event in the clock cycle of the write shall be counted after the clearing (the counter reads 1). | none |
 | MB-RS-01 | A reset shall clear all counters. | none |
+| MB-EC-01 | With `EccImageError_g` true the counter IMAGES_ECC shall count the pulses of `Ev_ImageEcc` as MB-CN-01, MB-CN-02 and MB-RS-01 require; with `EccImageError_g` false its address shall be unused (MB-IF-01) and `Ev_ImageEcc` shall have no effect. GENERICS.ECC_IMAGE_ERROR shall read `EccImageError_g`. | none |
 
 ### 2.3 Runtime configuration
 
@@ -76,5 +77,6 @@ The generics of the channel that the registers GENERICS to BLOCK report (names a
 `WeightInitResolution_g`, `UnaryLimit_g`, `RescaleCounterSize_g`, `InitialCountExp_g`, `AccuInitBandVarying_g`,
 `AccuInit_g`, `BlockSize_g`, `RestrictedCodes_g`, `RefInterval_g`, `AbsErrorLimits_g`, `RelErrorLimits_g`,
 `AbsBitDepth_g`, `RelBitDepth_g`, `AbsBandDependent_g`, `RelBandDependent_g` and `RuntimeConfig_g`, and the options of
-the channel `LittleEndian_g` (GENERICS.LITTLE_ENDIAN) and `UseEndMark_g` (GENERICS.COUNT_FRAMING, '1' when it is
-false). Version 4 of the register map adds these two fields; every other register keeps its offset and fields.
+the channel `LittleEndian_g` (GENERICS.LITTLE_ENDIAN), `UseEndMark_g` (GENERICS.COUNT_FRAMING, '1' when it is false)
+and `EccImageError_g` (GENERICS.ECC_IMAGE_ERROR and the counter IMAGES_ECC). Version 4 of the register map adds these
+three fields and IMAGES_ECC; every other register keeps its offset and fields.

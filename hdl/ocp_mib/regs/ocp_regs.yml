@@ -33,6 +33,7 @@ registers:
       - {name: OUT_STREAM_BYTES, bits: "9:5", access: RO, reset: OutStreamWidth_g / 8, description: Bytes per beat of the compressed image stream}
       - {name: OUT_BYTES, bits: "13:10", access: RO, reset: OutWidth_g / 8, description: Bytes per word at the output of ocp_core}
       - {name: SAMPLE_BYTES, bits: "16:14", access: RO, reset: ceil(DynamicRange_g / 8), description: Bytes per sample container in the SDUs}
+      - {name: ECC_IMAGE_ERROR, bits: "22", access: RO, reset: EccImageError_g, description: "Image flag of double memory errors: a detected double error flags the images in the compressor with Out_Error, counted in IMAGES_ECC"}
       - {name: COUNT_FRAMING, bits: "21", access: RO, reset: not UseEndMark_g, description: "Image framing by the sample count: every image ends after its NX NY NZ samples, the SDUs carry no end mark ('0': the end mark of an SDU ends an image)"}
       - {name: LITTLE_ENDIAN, bits: "20", access: RO, reset: LittleEndian_g, description: "Byte order of the sample containers in the SDUs: '1' little-endian, '0' big-endian"}
       - {name: RUNTIME_PARAMS, bits: "19", access: RO, reset: RuntimeParams_g, description: "Runtime parameters: user-defined data, M, the weight update and the entropy coder parameters (NEXT_SAMPLES to NEXT_BLOCK)"}
@@ -130,7 +131,7 @@ registers:
 
   - name: IMAGES_ABORTED
     offset: 0x044
-    description: "Compressed images output with an error: aborted, ended by a faulty SDU, or with a missing end mark"
+    description: "Compressed images output with an error: aborted, ended by a faulty SDU, with a missing end mark, or flagged by a double memory error (IMAGES_ECC)"
     fields:
       - {name: COUNT, bits: "31:0", access: RC, reset: 0, description: Images}
 
@@ -157,6 +158,12 @@ registers:
     description: "Detected double bit errors in the memories of the compressor (clock cycles with at least one)"
     fields:
       - {name: COUNT, bits: "31:0", access: RC, reset: 0, description: Errors}
+
+  - name: IMAGES_ECC
+    offset: 0x058
+    description: "Compressed images output with the flag of a double memory error: the images in the compressor when a double error was detected (ECC_IMAGE_ERROR; zero otherwise); also counted in IMAGES_ABORTED"
+    fields:
+      - {name: COUNT, bits: "31:0", access: RC, reset: 0, description: Images}
 
   - name: CONTROL
     offset: 0x060

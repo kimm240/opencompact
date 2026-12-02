@@ -13,7 +13,9 @@ test_ecc runs one configuration, test_reset two (without and with the output con
 OPTIONS run configurations with the options of the channel: little-endian containers (LittleEndian_g; containers of 3
 and 4 bytes, through the input converter at a non-integer ratio and without it) with test_golden and test_errors, and
 the image framing by the sample count (UseEndMark_g false; also with little-endian containers, with the stride order
-and the block-adaptive coder, input converter and output down-sizing) with test_golden and test_count.
+and the block-adaptive coder, input converter and output down-sizing) with test_golden and test_count; the image flag of
+double memory errors (EccImageError_g; with the end mark and with the framing by the sample count) with test_golden and
+test_ecc.
 """
 
 import sys
@@ -49,6 +51,8 @@ OPTIONS = {
     "r24_random_count": ("r24_random", 128, 32, 8, True, {"UseEndMark_g": False}),        # D 18: 128 to 24 bits
     "c33_small_bip_stride_block_count": ("c33_small_bip_stride_block", 128, 8, 16, False, {"UseEndMark_g": False}),
     "r09_random_le_count": ("r09_random", 16, 32, 32, True, {"LittleEndian_g": True, "UseEndMark_g": False}),
+    "c37_block_d32_custom_eccimg": ("c37_block_d32_custom", 32, 64, 64, True, {"EccImageError_g": True}),
+    "r24_random_count_eccimg": ("r24_random", 128, 32, 8, False, {"UseEndMark_g": False, "EccImageError_g": True}),
 }
 
 # Runtime configuration (TC-CH-07): BI with sub-frames, absolute and relative error limits
@@ -89,7 +93,10 @@ def configure(lib):
         if bp:
             gen.update({"InGapPct_g": 30, "OutStallPct_g": 50})
         tb.test("test_golden").add_config(name=name, generics=gen)
-        if options.get("UseEndMark_g", True):
+        if options.get("EccImageError_g", False):
+            channels = ocp_throughput.ecc_channels(gen)[:2]
+            tb.test("test_ecc").add_config(name=name, generics=dict(gen, EccChannels_g=",".join(map(str, channels))))
+        elif options.get("UseEndMark_g", True):
             tb.test("test_errors").add_config(name=name, generics=gen)
         else:
             tb.test("test_count").add_config(name=name, generics=gen)

@@ -75,6 +75,7 @@ entity ocp_mib_tb is
         Speculation_g          : boolean  := true;
         LittleEndian_g         : boolean  := false;
         UseEndMark_g           : boolean  := true;
+        EccImageError_g        : boolean  := false;
         XSize_g                : positive := 8;
         YSize_g                : positive := 8;
         ZSize_g                : positive := 4;
@@ -129,17 +130,17 @@ architecture sim of ocp_mib_tb is
     constant ClkPeriod_c : time    := 10 ns;
     constant Axi_c       : natural := 0;
 
-    -- Counter registers in the order of the event inputs
-    constant NumCnt_c : positive := 6;
+    -- Counter registers in the order of the event inputs; IMAGES_ECC (input 6) only with EccImageError_g
+    constant NumCnt_c : positive := 6 + toInt(EccImageError_g);
 
-    type CntAddr_t is array (0 to NumCnt_c - 1) of natural;
+    type CntAddr_t is array (0 to 6) of natural;
 
     constant CntAddr_c : CntAddr_t := (RegImagesDone_c, RegImagesAborted_c, RegSduErrors_c, RegSdusDiscarded_c,
-                                       RegEccCorrected_c, RegEccUncorrectable_c);
+                                       RegEccCorrected_c, RegEccUncorrectable_c, RegImagesEcc_c);
 
-    signal Clk     : std_logic                           := '0';
-    signal Rst     : std_logic                           := '1';
-    signal Ev      : std_logic_vector(0 to NumCnt_c - 1) := (others => '0');
+    signal Clk     : std_logic                := '0';
+    signal Rst     : std_logic                := '1';
+    signal Ev      : std_logic_vector(0 to 6) := (others => '0');
     signal ArAddr  : std_logic_vector(7 downto 0);
     signal ArValid : std_logic;
     signal ArReady : std_logic;
@@ -300,6 +301,7 @@ begin
             Speculation_g          => Speculation_g,
             LittleEndian_g         => LittleEndian_g,
             UseEndMark_g           => UseEndMark_g,
+            EccImageError_g        => EccImageError_g,
             XSize_g                => XSize_g,
             YSize_g                => YSize_g,
             ZSize_g                => ZSize_g,
@@ -371,6 +373,7 @@ begin
             Ev_SduDiscarded    => Ev(3),
             Ecc_Sec            => Ev(4),
             Ecc_Ded            => Ev(5),
+            Ev_ImageEcc        => Ev(6),
             Cfg_XSize          => Cfg_XSize,
             Cfg_YSize          => Cfg_YSize,
             Cfg_ZSize          => Cfg_ZSize,
@@ -863,6 +866,13 @@ begin
 
                 Exp_v := (others => 0);
                 chkCounters("all cleared");
+
+                -- Without EccImageError_g the input of IMAGES_ECC counts nothing and its address reads zero
+                if not EccImageError_g then
+                    pulses(6, 7, 0);
+                    chk(RegImagesEcc_c, x"00000000", "IMAGES_ECC without EccImageError_g");
+                    chkCounters("the other counters after pulses on the input of IMAGES_ECC");
+                end if;
 
             elsif run("test_runtime_config") then
                 Words_v := parseIntVec(ExpWords_g);

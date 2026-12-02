@@ -17,14 +17,35 @@ testbenches or the interfaces is a patch release.
   ends after its NX NY NZ samples, the SDUs need no end mark and may cross the image boundaries, nothing is discarded,
   and faulty SDUs are counted without changing the framing (requirement CH-FN-04, user guide section 4.3). It replaces
   the assembly of the blocks of the channel that the user guide described for such sources.
-- GENERICS.LITTLE_ENDIAN and GENERICS.COUNT_FRAMING of `ocp_mib` report the options; both read '0' with the defaults.
+- Image flag of double memory errors: generic `EccImageError_g` (default false) of `ocp_core` and `ocp_channel`; with
+  true a detected double error sets `Out_Error` and the new output `Out_EccError` of `ocp_core` on the last word of
+  every image in the core at that time, so that the system can discard the images that the error may have falsified
+  (requirements CO-EF-01 to CO-EF-03, CH-FN-05, user guide section 4.1). The new counter IMAGES_ECC of `ocp_mib`
+  (0x058, only with `EccImageError_g`) counts these images.
+- GENERICS.LITTLE_ENDIAN, GENERICS.COUNT_FRAMING and GENERICS.ECC_IMAGE_ERROR of `ocp_mib` report the options; they
+  read '0' with the defaults.
 - The new options are verified by simulation (TRL 3); the configurations at TRL 4 use their defaults.
+- A configuration with large image dimensions in the tests of every release: 512 bands in BSQ order (`l01_bsq_nz512`,
+  8 x 8 x 512 samples), compared with the CNES reference software (TC-CO-69). The CI job `ghdl-large` runs it on pull
+  requests to `main`, on `main` and on a manual run (`OCP_LARGE`); the user guide states the verified image dimensions
+  (sections 2.5 and 7).
 
 ### Changed
 
 - Register map version 4: the register ID reads 0x4F435004 (0x4F435003 up to 1.0.0). Software that compares the ID
   with the value of version 3 updates it; every other register keeps its offset, fields and values with the default
   generics.
+- Error injection (`ErrInj_*` of `ocp_core` and `ocp_channel`): a single error now flips the data bit at Hamming
+  position 3 of the SECDED codeword and a double error the data bits at positions 3 and 5, instead of the parity bits
+  0 and 1. A corrected single error thereby proves that the core uses the corrected data, and a double error falsifies
+  the data read. The pattern acts only with `ErrInj_Valid` = '1'; with the injection inputs at '0', as in operation,
+  the memories behave as before.
+
+### Fixed
+
+- User guide section 4.4: an image with the error limit value 0 has the body of the same configuration in lossless
+  mode also with damping and offsets; the compressed images differ only in the header and the fill bits. The earlier
+  text took the fill bits of a longer header for a difference of the body.
 
 ## [1.0.0] - 2026-12-01
 

@@ -63,6 +63,10 @@ BOUNDS = {
                             large_d=8, large_p=3, prediction_mode=1, local_sum_type=2), 8, {}),
     "b05_no_speculation": (ocp_configs.ALL["c25_tp_bsq_lossless"], 32, {"Speculation_g": False}),
     "b06_ram_style_block": (ocp_configs.ALL["c01_lossless_bip"], 16, {"RamStyle_g": "block"}),
+    # Image flag of double memory errors without and with the image framing
+    "b09_ecc_image_error": (ocp_configs.ALL["c34_small_bsq_lossless"], 64, {"EccImageError_g": True}),
+    "b10_ecc_image_error_framing": (ocp_configs.ALL["c33_small_bip_stride_block"], 16,
+                                    {"EccImageError_g": True, "UseInLast_g": True}),
 }
 
 # Configurations outside the ranges of the standard: configuration, interface width, further generics and the message
