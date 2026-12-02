@@ -8,6 +8,12 @@ testbenches or the interfaces is a patch release.
 
 ## [Unreleased]
 
+### Fixed
+
+- User guide section 4.4: an image with the error limit value 0 has the body of the same configuration in lossless
+  mode also with damping and offsets; the compressed images differ only in the header and the fill bits. The earlier
+  text took the fill bits of a longer header for a difference of the body.
+
 ## [1.0.0] - 2026-12-01
 
 First release at TRL 4: the core was tested on hardware in the laboratory, in the four configurations of the

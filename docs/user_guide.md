@@ -342,12 +342,14 @@ an image.
 The quantizer fidelity (`Fidelity_g`) is a generic and cannot change from image to image. An image that must be
 reconstructed exactly is compressed with the error limit value 0 of every method in use: the maximum error is then 0
 (CCSDS 4.8.2.1) and every decompressed sample equals the original sample. The header of such an image declares
-near-lossless compression with the limit 0, which every CCSDS 123.0-B-2 decompressor decodes. The error limit value 0
-means an exact reconstruction, not the bytes of a lossless compression. Without damping the body of the compressed image
-equals that of the same configuration in lossless mode and only the header differs (a few bytes). With damping the
-sample representatives (CCSDS 4.9) and with them the prediction differ, so the body differs too: in a check with the
-reference model, an image of a runtime configuration of the regression with damping (rc02) was 4 bytes longer than in
-lossless mode, 3 of them in the header.
+near-lossless compression with the limit 0, which every CCSDS 123.0-B-2 decompressor decodes. The body of such an
+image equals the body of the same configuration in lossless mode, also with damping and offsets: with the maximum error
+0 the quantizer index is the prediction residual and the clipped bin center the sample (CCSDS 4.8, equation 48), and
+the offset enters the sample representative only multiplied by the maximum error (equation 47), while the damping
+applies in lossless mode as well (CCSDS 4.9.1.2 sets only the offset to 0 there). The compressed images differ in the
+header (the quantizer fidelity control method and the Quantization subpart, CCSDS 5.3.3.4, a few bytes) and therefore
+in the fill bits of the last output word. The reference model confirms it for the runtime configurations rc02 to rc04
+and for c04 to c06 (damping, offsets, band-varying tables, output word sizes up to 8 bytes).
 
 The header carries the values of every image: X Size, Y Size, Z Size, the sub-frame interleaving depth (BI order)
 and the absolute and relative error limit values replace the bits of the header of the maxima at fixed positions,
