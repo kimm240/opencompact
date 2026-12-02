@@ -21,18 +21,21 @@ testbenches or the interfaces is a patch release.
   true a detected double error sets `Out_Error` and the new output `Out_EccError` of `ocp_core` on the last word of
   every image in the core at that time, so that the system can discard the images that the error may have falsified
   (requirements CO-EF-01 to CO-EF-03, CH-FN-05, user guide section 4.1). The new counter IMAGES_ECC of `ocp_mib`
-  counts these images.
-- Register map version 4 (ID 0x4F435004): GENERICS.LITTLE_ENDIAN, GENERICS.COUNT_FRAMING and GENERICS.ECC_IMAGE_ERROR
-  report the options, and IMAGES_ECC (0x058) exists with `EccImageError_g`; the fields read '0' with the defaults, and
-  every other register is unchanged.
+  (0x058, only with `EccImageError_g`) counts these images.
+- GENERICS.LITTLE_ENDIAN, GENERICS.COUNT_FRAMING and GENERICS.ECC_IMAGE_ERROR of `ocp_mib` report the options; they
+  read '0' with the defaults.
 - The new options are verified by simulation (TRL 3); the configurations at TRL 4 use their defaults.
 
 ### Changed
 
+- Register map version 4: the register ID reads 0x4F435004 (0x4F435003 up to 1.0.0). Software that compares the ID
+  with the value of version 3 updates it; every other register keeps its offset, fields and values with the default
+  generics.
 - Error injection (`ErrInj_*` of `ocp_core` and `ocp_channel`): a single error now flips the data bit at Hamming
   position 3 of the SECDED codeword and a double error the data bits at positions 3 and 5, instead of the parity bits
   0 and 1. A corrected single error thereby proves that the core uses the corrected data, and a double error falsifies
-  the data read. With the injection inputs at '0', as in operation, nothing changes.
+  the data read. The pattern acts only with `ErrInj_Valid` = '1'; with the injection inputs at '0', as in operation,
+  the memories behave as before.
 
 ## [1.0.0] - 2026-12-01
 
