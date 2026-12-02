@@ -8,6 +8,24 @@ testbenches or the interfaces is a patch release.
 
 ## [Unreleased]
 
+### Added
+
+- Little-endian sample containers: generic `LittleEndian_g` (default false) of `ocp_input_adapter` and `ocp_channel`
+  for sources that deliver the samples least significant byte first (requirement IA-FN-06); `sdu_payload` of
+  `tools/ocp_model.py` with the argument `little_endian`.
+- Image framing by the sample count in `ocp_channel`: generic `UseEndMark_g` (default true); with false every image
+  ends after its NX NY NZ samples, the SDUs need no end mark and may cross the image boundaries, nothing is discarded,
+  and faulty SDUs are counted without changing the framing (requirement CH-FN-04, user guide section 4.3). It replaces
+  the assembly of the blocks of the channel that the user guide described for such sources.
+- GENERICS.LITTLE_ENDIAN and GENERICS.COUNT_FRAMING of `ocp_mib` report the options; both read '0' with the defaults.
+- The new options are verified by simulation (TRL 3); the configurations at TRL 4 use their defaults.
+
+### Changed
+
+- Register map version 4: the register ID reads 0x4F435004 (0x4F435003 up to 1.0.0). Software that compares the ID
+  with the value of version 3 updates it; every other register keeps its offset, fields and values with the default
+  generics.
+
 ## [1.0.0] - 2026-12-01
 
 First release at TRL 4: the core was tested on hardware in the laboratory, in the four configurations of the

@@ -23,7 +23,7 @@ map](register_map.md) and the C header `sw/ocp_regs.h` from it.
 
 | ID | Requirement | CCSDS |
 | --- | --- | --- |
-| MB-ID-01 | The register ID shall read 0x4F435003: the letters OCP and the version 3 of the register map. | none |
+| MB-ID-01 | The register ID shall read 0x4F435004: the letters OCP and the version 4 of the register map. | none |
 | MB-GN-01 | The registers GENERICS to BLOCK shall read the values of the generics of the channel as listed in the register map: sizes in their natural units, enumerations with the codes of the header fields, the fields of an entropy coder that is not selected as zero. | 5.3.2.2, 5.3.3.2, 5.3.4 |
 | MB-CN-01 | Every event pulse shall increment its 32-bit counter by one; a counter shall saturate at 2^32 - 1. | none |
 | MB-CN-02 | A write to a counter register shall clear that counter; an event in the clock cycle of the write shall be counted after the clearing (the counter reads 1). | none |
@@ -45,7 +45,7 @@ map](register_map.md) and the C header `sw/ocp_regs.h` from it.
 | --- | --- | --- |
 | MB-RP-01 | With `RuntimeParams_g` true the registers NEXT_SAMPLES, NEXT_ORDER, NEXT_WEIGHTS, NEXT_ADAPTIVE and NEXT_BLOCK shall hold the runtime parameters for the next images in the fields of the read-only registers SAMPLES, ORDER, WEIGHTS, ADAPTIVE and BLOCK, written and read back by software; after a reset they hold the values of the generics. Fields of options not in use shall read zero and ignore writes. | 4.10.2, 5.3.2.2, 5.3.3.2, 5.3.4 |
 | MB-RP-02 | A COMMIT (MB-RC-02) shall also check the runtime parameters of the options in use against the ranges of CO-RP-02 (with the hybrid coder gamma0 from the smallest value for which every initial accumulator value is below 2^(D + gamma0)), with the dependent ranges against the pending values they depend on (gamma\* against gamma0, vmax against vmin, M against NZ); valid values shall reach all configuration outputs of the core in the same clock cycle as the dimensions; any value out of range shall set STATUS.CFG_ERROR and leave every configuration output unchanged. | 4.10.2, 5.4.2.2.1, 5.4.3.2.2.2, 5.4.3.2.3.2, 5.4.3.2.3.3, 5.4.3.2.3.4, 5.4.3.3.3.2.2, 5.4.3.3.4.2, 5.4.3.3.4.3, 5.4.3.3.4.5, 5.4.3.4.2.5 |
-| MB-RP-03 | With `RuntimeParams_g` true the fields of SAMPLES, ORDER, WEIGHTS, ADAPTIVE and BLOCK that hold runtime parameters shall read the values that the core took for the last image, from its `Act_` outputs; GENERICS.RUNTIME_PARAMS shall read `RuntimeParams_g`; the ID shall read version 3 (0x4F435003). | 5.3.2.2, 5.3.3.2, 5.3.4 |
+| MB-RP-03 | With `RuntimeParams_g` true the fields of SAMPLES, ORDER, WEIGHTS, ADAPTIVE and BLOCK that hold runtime parameters shall read the values that the core took for the last image, from its `Act_` outputs; GENERICS.RUNTIME_PARAMS shall read `RuntimeParams_g`; the ID shall read the version of MB-ID-01. | 5.3.2.2, 5.3.3.2, 5.3.4 |
 | MB-RP-04 | With `RuntimeParams_g` false NEXT_SAMPLES to NEXT_BLOCK shall read zero, writes to them shall have no effect, and SAMPLES, ORDER, WEIGHTS, ADAPTIVE and BLOCK shall read as with the runtime configuration alone. | none |
 
 ### 2.4 Register map generation
@@ -75,4 +75,6 @@ The generics of the channel that the registers GENERICS to BLOCK report (names a
 `WeightUpdateInterval_g`, `WeightUpdateVmin_g`, `WeightUpdateVmax_g`, `WeightExpOffsetsUsed_g`, `CustomWeights_g`,
 `WeightInitResolution_g`, `UnaryLimit_g`, `RescaleCounterSize_g`, `InitialCountExp_g`, `AccuInitBandVarying_g`,
 `AccuInit_g`, `BlockSize_g`, `RestrictedCodes_g`, `RefInterval_g`, `AbsErrorLimits_g`, `RelErrorLimits_g`,
-`AbsBitDepth_g`, `RelBitDepth_g`, `AbsBandDependent_g`, `RelBandDependent_g` and `RuntimeConfig_g`.
+`AbsBitDepth_g`, `RelBitDepth_g`, `AbsBandDependent_g`, `RelBandDependent_g` and `RuntimeConfig_g`, and the options of
+the channel `LittleEndian_g` (GENERICS.LITTLE_ENDIAN) and `UseEndMark_g` (GENERICS.COUNT_FRAMING, '1' when it is
+false). Version 4 of the register map adds these two fields; every other register keeps its offset and fields.

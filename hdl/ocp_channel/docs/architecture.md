@@ -6,8 +6,18 @@
 (absent for equal widths) and the status registers ocp_mib with the events of the adapter and the core](img/ocp_channel_arch.drawio.svg)
 
 The channel is a structural entity: the input adapter (`ocp_input_adapter`), the compressor (`ocp_core` with
-`UseInLast_g` true), the output adapter and the status interface (`ocp_mib`). Its
+`UseInLast_g` = `UseEndMark_g`), the output adapter and the status interface (`ocp_mib`). Its
 only own logic is the output adapter and the decoding of the image events for the counters.
+
+`LittleEndian_g` passes to the input adapter, which reads the containers in that byte order (IA-FN-06), and to the
+MIB, which reports it.
+
+With `UseEndMark_g` false (CH-FN-04) the core counts the samples of every image (`UseInLast_g` false), and the input
+adapter gets the end mark mask and value zero: every SDU then carries the end mark for the adapter, so it never enters
+its discard state, while it still checks every SDU for faults and counts them. The core ignores `In_Last` and
+`In_Error`, so `Out_Error` and `Ev_ImageError` stay '0', and the output adapter and the image events need no change.
+`UserLastMask_g` and `UserLastValue_g` of the channel are then unused. No logic is added for the option: it selects
+constants and a generic of the core.
 
 ## 2. Output adapter
 

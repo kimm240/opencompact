@@ -256,9 +256,9 @@ responsibility, the Open Logic entities it is built from and the clauses it owns
 
 | ID | Block | Responsibility | Open Logic | CCSDS |
 | --- | --- | --- | --- | --- |
-| IA-1 | Input adapter | SDUs of big-endian sample containers to samples, end mark and faults from the user signal, image end with an error after a faulty SDU and discard of the rest of the image | `olo_base_wconv_n2m` | none |
+| IA-1 | Input adapter | SDUs of big-endian or little-endian sample containers to samples, end mark and faults from the user signal, image end with an error after a faulty SDU and discard of the rest of the image | `olo_base_wconv_n2m` | none |
 | MB-1 | Status interface | AXI4-Lite slave, identification, configuration registers from the generics, counters of images, SDUs and memory errors | `olo_axi_lite_slave` | none |
-| CH-1 | Channel | Input adapter, core with image framing, output width converter with the error flag of the image, status interface | `olo_base_wconv_n2m` | none |
+| CH-1 | Channel | Input adapter, core with image framing (end mark or sample count), output width converter with the error flag of the image, status interface | `olo_base_wconv_n2m` | none |
 
 ## 8 Open Logic usage
 
