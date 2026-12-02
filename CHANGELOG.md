@@ -8,6 +8,13 @@ testbenches or the interfaces is a patch release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-03
+
+Options for the integration of the channel and the core, each verified by simulation (TRL 3): little-endian sample
+containers, the image framing by the sample count, and the image flag of double memory errors; the error injection
+flips data bits; a configuration with 512 bands in the tests of every release. With the default generics the four
+configurations at TRL 4 keep the registers and the memories of 1.0.0 (verification report of `ocp_core`, TC-CO-68).
+
 ### Added
 
 - Little-endian sample containers: generic `LittleEndian_g` (default false) of `ocp_input_adapter` and `ocp_channel`
