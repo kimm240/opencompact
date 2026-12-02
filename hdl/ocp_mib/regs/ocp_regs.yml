@@ -15,7 +15,7 @@
 # A reset value written as text depends on generics; status fields have none. Counters are 32 bits
 # wide and saturate. Codes of enumerations are the values of the header fields (CCSDS 5.3).
 
-id: 0x4F435003
+id: 0x4F435004
 addr_bits: 8
 
 registers:
@@ -23,7 +23,7 @@ registers:
     offset: 0x000
     description: Identification of the core and version of the register map
     fields:
-      - {name: ID, bits: "31:0", access: RO, reset: 0x4F435003, description: "Bits 31:8 the prefix of the core in ASCII (0x4F4350, OCP), as in the other Open Space HDL cores; bits 7:0 the version of the register map (3)"}
+      - {name: ID, bits: "31:0", access: RO, reset: 0x4F435004, description: "Bits 31:8 the prefix of the core in ASCII (0x4F4350, OCP), as in the other Open Space HDL cores; bits 7:0 the version of the register map (4)"}
 
   - name: GENERICS
     offset: 0x004
@@ -33,6 +33,8 @@ registers:
       - {name: OUT_STREAM_BYTES, bits: "9:5", access: RO, reset: OutStreamWidth_g / 8, description: Bytes per beat of the compressed image stream}
       - {name: OUT_BYTES, bits: "13:10", access: RO, reset: OutWidth_g / 8, description: Bytes per word at the output of ocp_core}
       - {name: SAMPLE_BYTES, bits: "16:14", access: RO, reset: ceil(DynamicRange_g / 8), description: Bytes per sample container in the SDUs}
+      - {name: COUNT_FRAMING, bits: "21", access: RO, reset: not UseEndMark_g, description: "Image framing by the sample count: every image ends after its NX NY NZ samples, the SDUs carry no end mark ('0': the end mark of an SDU ends an image)"}
+      - {name: LITTLE_ENDIAN, bits: "20", access: RO, reset: LittleEndian_g, description: "Byte order of the sample containers in the SDUs: '1' little-endian, '0' big-endian"}
       - {name: RUNTIME_PARAMS, bits: "19", access: RO, reset: RuntimeParams_g, description: "Runtime parameters: user-defined data, M, the weight update and the entropy coder parameters (NEXT_SAMPLES to NEXT_BLOCK)"}
       - {name: RUNTIME_CONFIG, bits: "18", access: RO, reset: RuntimeConfig_g, description: "Runtime configuration of the image dimensions and error limit values (NEXT_X to NEXT_LIMITS, CONTROL, STATUS)"}
       - {name: SPECULATION, bits: "17", access: RO, reset: Speculation_g, description: Speculative weight loop of the predictor}

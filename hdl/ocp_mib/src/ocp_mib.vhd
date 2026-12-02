@@ -36,6 +36,10 @@ entity ocp_mib is
         OutStreamWidth_g       : positive                  := 128;
         OutWidth_g             : positive                  := 8;
         Speculation_g          : boolean                   := true;
+        -- Byte order of the sample containers in the SDUs (false big-endian), image framing by the end
+        -- mark of the SDUs (false: by the sample count of an image)
+        LittleEndian_g         : boolean                   := false;
+        UseEndMark_g           : boolean                   := true;
         -- Image and compressed image
         XSize_g                : positive range 1 to 65536 := 8;
         YSize_g                : positive range 1 to 65536 := 8;
@@ -227,6 +231,8 @@ architecture rtl of ocp_mib is
         W_v(A_v) := put(W_v(A_v), toInt(Speculation_g), GenericsSpeculation_c, GenericsSpeculation_c);
         W_v(A_v) := put(W_v(A_v), toInt(RuntimeConfig_g), GenericsRuntimeConfig_c, GenericsRuntimeConfig_c);
         W_v(A_v) := put(W_v(A_v), toInt(RuntimeParams_g), GenericsRuntimeParams_c, GenericsRuntimeParams_c);
+        W_v(A_v) := put(W_v(A_v), toInt(LittleEndian_g), GenericsLittleEndian_c, GenericsLittleEndian_c);
+        W_v(A_v) := put(W_v(A_v), toInt(not UseEndMark_g), GenericsCountFraming_c, GenericsCountFraming_c);
         -- IMAGE_X, IMAGE_Y, IMAGE_Z
         W_v(RegImageX_c / 4) := put(W_v(RegImageX_c / 4), XSize_g, ImageXSizeLo_c, ImageXSizeHi_c);
         W_v(RegImageY_c / 4) := put(W_v(RegImageY_c / 4), YSize_g, ImageYSizeLo_c, ImageYSizeHi_c);
