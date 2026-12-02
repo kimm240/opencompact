@@ -40,6 +40,18 @@ testbenches or the interfaces is a patch release.
   0 and 1. A corrected single error thereby proves that the core uses the corrected data, and a double error falsifies
   the data read. The pattern acts only with `ErrInj_Valid` = '1'; with the injection inputs at '0', as in operation,
   the memories behave as before.
+- `ocp_predictor`: the weight update scaling exponent rho(t) + D - Omega has the range of its values, from
+  vmin + D - Omega to vmax + D - Omega (with `RuntimeParams_g` from -6 + D - Omega to 9 + D - Omega), instead of
+  -64 to 63 (architecture section 6). Its register and the shifters of the weight increments have the width of the
+  values that occur: c11 on PolarFire needs 27902 LUTs in synthesis instead of 38695, and its logic no longer
+  depends on whether the synthesis tool proves the sign bit constant (with the error injection into data bits and
+  the full range it doubled to 81192 LUTs). The compressed images are unchanged. With `RuntimeParams_g` the inputs
+  `Cfg_WeightVmin` and `Cfg_WeightVmax` of `ocp_predictor` keep -6 <= vmin <= vmax <= 9, as their description
+  states; `ocp_core` limits them (CO-RP-02).
+- User guide section 4.5 and the register map: what happens to vmin and vmax from -16 to -7 and from 10 to 15 (at
+  the ports of `ocp_core` they are taken as the nearest valid value; a COMMIT of `ocp_mib` with them sets
+  STATUS.CFG_ERROR and changes nothing, as for log2 t_inc from 0 to 3 and from 12 to 15). The range tests drive
+  -16 and 15 in addition (TC-CO-60, TC-MB-08).
 
 ### Fixed
 

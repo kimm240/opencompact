@@ -327,9 +327,9 @@ runtime parameters).
 
 | Bits | Field | Access | Reset | Description |
 | --- | --- | --- | --- | --- |
-| 21:17 | VMAX | RW | WeightUpdateVmax_g | Final weight update scaling exponent vmax, VMIN to 9 (two's complement) |
-| 16:12 | VMIN | RW | WeightUpdateVmin_g | Initial weight update scaling exponent vmin, -6 to 9 (two's complement) |
-| 11:8 | UPDATE_INTERVAL | RW | WeightUpdateInterval_g | Weight update scaling exponent change interval exponent, 4 to 11 |
+| 21:17 | VMAX | RW | WeightUpdateVmax_g | Final weight update scaling exponent vmax, VMIN to 9 (two's complement); a COMMIT with a value below VMIN or from 10 to 15 sets STATUS.CFG_ERROR and changes nothing |
+| 16:12 | VMIN | RW | WeightUpdateVmin_g | Initial weight update scaling exponent vmin, -6 to 9 (two's complement); a COMMIT with -16 to -7 or 10 to 15 sets STATUS.CFG_ERROR and changes nothing |
+| 11:8 | UPDATE_INTERVAL | RW | WeightUpdateInterval_g | Weight update scaling exponent change interval exponent, 4 to 11; a COMMIT with 0 to 3 or 12 to 15 sets STATUS.CFG_ERROR and changes nothing |
 
 ### NEXT_ADAPTIVE
 
