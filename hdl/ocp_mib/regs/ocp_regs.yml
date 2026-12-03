@@ -226,9 +226,9 @@ registers:
     offset: 0x084
     description: "Runtime parameters: weight update scaling exponent parameters of the next images (zero without the runtime parameters)"
     fields:
-      - {name: VMAX, bits: "21:17", access: RW, reset: WeightUpdateVmax_g, description: "Final weight update scaling exponent vmax, VMIN to 9 (two's complement)"}
-      - {name: VMIN, bits: "16:12", access: RW, reset: WeightUpdateVmin_g, description: "Initial weight update scaling exponent vmin, -6 to 9 (two's complement)"}
-      - {name: UPDATE_INTERVAL, bits: "11:8", access: RW, reset: WeightUpdateInterval_g, description: "Weight update scaling exponent change interval exponent, 4 to 11"}
+      - {name: VMAX, bits: "21:17", access: RW, reset: WeightUpdateVmax_g, description: "Final weight update scaling exponent vmax, VMIN to 9 (two's complement); a COMMIT with a value below VMIN or from 10 to 15 sets STATUS.CFG_ERROR and changes nothing"}
+      - {name: VMIN, bits: "16:12", access: RW, reset: WeightUpdateVmin_g, description: "Initial weight update scaling exponent vmin, -6 to 9 (two's complement); a COMMIT with -16 to -7 or 10 to 15 sets STATUS.CFG_ERROR and changes nothing"}
+      - {name: UPDATE_INTERVAL, bits: "11:8", access: RW, reset: WeightUpdateInterval_g, description: "Weight update scaling exponent change interval exponent, 4 to 11; a COMMIT with 0 to 3 or 12 to 15 sets STATUS.CFG_ERROR and changes nothing"}
 
   - name: NEXT_ADAPTIVE
     offset: 0x088

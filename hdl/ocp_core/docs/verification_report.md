@@ -21,7 +21,7 @@ coverage is in [coverage.md](../../../docs/coverage.md). The tests of the CCSDS 
 | `ocp_core_tb` `test_runtime_range` (TC-CO-57) | 2 (rc04, rc05), each also with `UseInLast_g` | 4 |
 | `ocp_core_tb` `test_runtime_queue` (TC-CO-58) | 3 (rc03, rc05 and rq06, rc05 with 128 bands, a configuration of this test only), each also with `UseInLast_g` | 6 |
 | `ocp_core_tb` `test_runtime` (TC-CO-59) | 8 (rp01 to rp03, sequences of 21 images with their own runtime parameters, each also with back pressure; rp05 and rp06), each also with `UseInLast_g` | 16 |
-| `ocp_core_tb` `test_runtime_range` (TC-CO-60) | 3 (rp01 to rp03, 46, 44 and 21 images), each also with `UseInLast_g` | 6 |
+| `ocp_core_tb` `test_runtime_range` (TC-CO-60) | 3 (rp01 to rp03, 48, 46 and 23 images), each also with `UseInLast_g` | 6 |
 | `ocp_core_tb` `test_runtime_queue` (TC-CO-61) | 6 (rp01 to rp04; rp01 and rp03 also with the output held after the header of a larger first image, `_hold`), each also with `UseInLast_g` | 12 |
 | `ocp_core_tb` `test_idle` (TC-CO-65) | 8, four with `UseInLast_g` (section 9) | 8 |
 | `ocp_core_tb` `test_golden` l01_bsq_nz512_last (TC-CO-69, `OCP_LARGE`) | 1: 8 x 8 x 512 samples in BSQ order with the image framing, 2026-12-02 with GHDL 6.0.0 locally (31 minutes); the CI job `ghdl-large` runs it for every release | 1 |
@@ -82,7 +82,8 @@ update scaling exponent at the vmax of the image; its header, decoded by the hea
 parameters, and the `Act_` outputs show them; without back pressure the first sample of every image is accepted in
 the cycle of the throughput model with the M of the image (TC-CO-59). Parameters outside their ranges, alone and
 together, are taken as the values limited in the order of CO-RP-02, among them gamma0 = 1 in rp02, below the lower
-bound 2 that its initial accumulators set (TC-CO-60). With the output held, every image keeps its parameters while
+bound 2 that its initial accumulators set, and vmin and vmax at -16 and -7 and at 10 and 15, the ends of the input
+values beyond the range -6 to 9 (TC-CO-60). With the output held, every image keeps its parameters while
 16 configurations wait (TC-CO-61): behind the tail pointer of the hybrid coder (rp04, whose first image of 128 bands
 has a tail longer than the codeword buffers), and, with the output held only after the header of a larger first
 image, behind the read pointer of the sample-adaptive (rp01) and the block-adaptive coder (rp03), where exactly 16

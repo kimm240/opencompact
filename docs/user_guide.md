@@ -399,7 +399,7 @@ sub-frame interleaving depth M (BI order), its weight update parameters and the 
 | `Cfg_UserData` | 8 | User-defined data (0 to 255) | Always |
 | `Cfg_M` | 17 | M (1 to min(`SubFrameDepth_g`, NZ)) | BI order |
 | `Cfg_WeightInterval` | 4 | log2 t_inc (4 to 11) | Always |
-| `Cfg_WeightVmin`, `Cfg_WeightVmax` | 5 each | vmin (-6 to 9), vmax (vmin to 9), two's complement | Always |
+| `Cfg_WeightVmin`, `Cfg_WeightVmax` | 5 each | vmin (-6 to 9), vmax (vmin to 9), two's complement; vmin -16 to -7 is taken as -6 and 10 to 15 as 9, vmax 10 to 15 as 9 and a value below the vmin taken as that vmin | Always |
 | `Cfg_UnaryLimit` | 6 | Umax (8 to 32) | Sample-adaptive and hybrid coder |
 | `Cfg_InitCountExp` | 4 | gamma0 (1 to min(8, `RescaleCounterSize_g` - 1); with the hybrid coder from the smallest value for which every initial accumulator of `HybridAccuInit_g` is below 2^(D + gamma0)) | Sample-adaptive and hybrid coder |
 | `Cfg_RescaleSize` | 4 | gamma\* (max(4, gamma0 + 1) to `RescaleCounterSize_g`) | Sample-adaptive and hybrid coder |
@@ -628,6 +628,17 @@ when the generics disable them) left c01 and c27 identical in a separate run; th
 
 All configurations reach 100 MHz except c11, which combines the widest values of D, Omega, P and R and reaches
 79 MHz. The clock frequency of the predictor for this corner is an open item of the [roadmap](roadmap.md).
+
+Up to version 1.0.0 the logic of c11 depended on a decision of the synthesis tool: the shifters of the weight
+increments (two per local difference) had the width of the full integer range of the weight update scaling exponent
+unless Synplify proved its sign bit constant, which it did or did not depending on small changes elsewhere in the
+core (c11: 81160 LUTs with version 0.3.0, 38695 with 0.3.2 and 1.0.0, 81192 with the error injection into data
+bits of 1.1.0 and the full range). Since version 1.1.0 the exponent has the range of its values (`ocp_predictor`
+architecture section 6): in synthesis c11 needs 27902 LUTs and 15186 flip-flops with the error injection inputs in
+use, 27506 LUTs and 15177 flip-flops with them tied to '0', and 27381 LUTs with the bit positions of the error
+injection of 1.0.0. The other rows of the table were not repeated with version 1.1.0; the change affects only the
+weight update of the predictor. The synthesis result of a configuration that misses the timing constraint, as c11
+does, can still move by a few percent with small changes elsewhere in the core.
 
 The logic grows with the number of local differences C, with the widths D, Omega and R, with near-lossless
 compression, with the hybrid and the block-adaptive coder and with the runtime parameters. The math blocks grow with

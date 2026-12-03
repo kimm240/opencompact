@@ -902,7 +902,8 @@ def runtime_params_range_sequence(c):
 
     g0hi = min(8, c["gamma_star"] - 1)
     cases = [with_(ok, tinc=3), with_(ok, tinc=12), with_(ok, tinc=15, vmin=-7, vmax=10), with_(ok, tinc=0),
-             with_(ok, vmin=10, vmax=-16), with_(ok, vmin=-16, vmax=-7), with_(ok, vmin=5, vmax=4)]
+             with_(ok, vmin=10, vmax=-16), with_(ok, vmin=-16, vmax=-7), with_(ok, vmin=5, vmax=4),
+             with_(ok, vmin=15, vmax=15)]
     if use["adp"]:
         cases += [with_(ok, umax=7), with_(ok, umax=33), with_(ok, umax=63), with_(ok, g0=0),
                   with_(ok, g0=9), with_(ok, g0=15, gstar=15), with_(ok, g0=g0hi, gstar=g0hi),

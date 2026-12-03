@@ -1119,6 +1119,11 @@ begin
                 tryPar(withPar(withPar(Base_v, 3, 10), 4, 10), false, "vmin 10");
                 tryPar(withPar(withPar(Base_v, 3, 2), 4, 1), false, "vmax below vmin");
                 tryPar(withPar(withPar(Base_v, 3, -6), 4, 10), false, "vmax 10");
+                -- The ends of the 5-bit fields: -16 and 15
+                tryPar(withPar(withPar(Base_v, 3, -16), 4, 0), false, "vmin -16");
+                tryPar(withPar(withPar(Base_v, 3, 15), 4, 15), false, "vmin 15");
+                tryPar(withPar(withPar(Base_v, 3, -6), 4, 15), false, "vmax 15");
+                tryPar(withPar(withPar(Base_v, 3, -6), 4, -16), false, "vmax -16");
                 tryPar(withPar(Base_v, 2, 4), true, "log2 t_inc 4");
                 tryPar(withPar(Base_v, 2, 11), true, "log2 t_inc 11");
                 tryPar(withPar(Base_v, 2, 3), false, "log2 t_inc 3");
