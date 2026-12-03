@@ -12,8 +12,10 @@ testbenches or the interfaces is a patch release.
 
 Options for the integration of the channel and the core, each verified by simulation (TRL 3): little-endian sample
 containers, the image framing by the sample count, and the image flag of double memory errors; the error injection
-flips data bits; a configuration with 512 bands in the tests of every release. With the default generics the four
-configurations at TRL 4 keep the registers and the memories of 1.0.0 (verification report of `ocp_core`, TC-CO-68).
+flips data bits; a configuration with 512 bands in the tests of every release. The weight update scaling exponent of
+the predictor has the range of its values (c11 on PolarFire: 27902 instead of 38695 LUTs). With the default generics
+the four configurations of the reference system spfi_compress keep the memories of 1.0.0, and their registers differ
+only in that field (verification reports of `ocp_core`, TC-CO-68, and `ocp_predictor`, TC-PR-43).
 
 ### Added
 

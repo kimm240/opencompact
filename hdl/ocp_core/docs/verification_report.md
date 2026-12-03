@@ -490,3 +490,8 @@ is not generated; the channels also carry the constant of the ID register (versi
 1.0.0 put back for the comparison, the netlists of the channels differ from those of the channel options (register map
 version 4 already) only in the event input of `ocp_mib` and in `Out_Error`, and the c11 netlist only in `Out_Error` and
 the new output `Out_EccError` at '0'.
+
+The range of the weight update scaling exponent (`ocp_predictor`, TC-PR-43), which came after this comparison, narrows
+the pipeline register of the predictor by 2 bits per stage. Against 1.0.0 the register bits of 1.1.0 are then 34425
+(channel 0), 38746 (channel 1), 38897 (channel 2), 88965 (channel 3) and 95934 (c11); every other register and every
+memory is that of 1.0.0, and of the entities of the netlists only `ocp_predictor` differs from the comparison above.
