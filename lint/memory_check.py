@@ -5,9 +5,11 @@
 """Memories of ocp_core in the GHDL netlist against the resource estimate (tools/ocp_estimate.py).
 
 Synthesises ocp_core with GHDL for every case of ocp_estimate.check_cases() and collects the inferred memories of the
-netlist: every variable mem_v_type (array (0 to N) of std_logic_vector (W downto 0)) of an entity of olo_base_ram_sdp,
-the RAM of olo_ft_ram_sdp and olo_ft_fifo_sync, with its instances counted through the hierarchy from the top level.
-The multiset of (depth, stored width) of every case must equal that of ocp_estimate.memories(). With --write the
+netlist: every variable mem_v (array (0 to N) of std_logic_vector (W downto 0)) of an entity of olo_base_ram_sdp, the
+RAM of olo_ft_ram_sdp and olo_ft_fifo_sync, with its instances counted through the hierarchy from the top level.
+The multiset of (depth, stored width) of every case must equal that of ocp_estimate.memories(). Every case contains
+memories: a netlist without any memory stops the script with an error, since it means that the netlist format is not
+recognised (the RAM of an olo entity is not inferred as a memory, or GHDL writes it differently). With --write the
 script writes the memories of the netlists to tools/tests/golden_memories.json (with names: those cases, merged into
 the file), which the tests of the estimate (tools/tests/test_ocp_estimate.py) compare with the estimate; run it again
 after a change of the memories of the RTL.
@@ -65,10 +67,14 @@ def netlist_memories(text):
             continue
         if cur is None:
             continue
-        m = re.match(r"\s*type mem_v_type is array \(0 to (\d+)\)", line)
+        # The memory is recognised by its variable mem_v: the name of the array type depends on the GHDL version
+        # (mem_v_type up to 6.0.0, mem_type from 6.1.0)
+        m = re.match(r"\s*type (\w+) is array \(0 to (\d+)\)", line)
         if m:
             w = re.match(r"\s*of std_logic_vector \((\d+) downto 0\);", lines[i + 1])
-            ents[cur]["mems"].append((int(m.group(1)) + 1, int(w.group(1)) + 1))
+            v = re.match(r"\s*variable (\w+) : " + re.escape(m.group(1)) + r"\b", lines[i + 2])
+            if w and v and v.group(1) == "mem_v":
+                ents[cur]["mems"].append((int(m.group(2)) + 1, int(w.group(1)) + 1))
             continue
         m = re.search(r":\s*entity work\.([\w.]+)", line)
         if m:
@@ -100,6 +106,9 @@ def main():
         for name in names or sorted(cases):
             g = cases[name]
             got = netlist_memories(netlist(name, g, tmp))
+            if not got:
+                # Not a difference to report: without any memory the parser did not recognise the netlist
+                raise SystemExit(f"{name}: no memory found in the GHDL netlist; the netlist format is not recognised")
             est = collections.Counter((m["depth"], m["codeword"]) for m in ocp_estimate.memories(g))
             ok = got == est
             fails += not ok
