@@ -58,6 +58,9 @@ testbenches or the interfaces is a patch release.
 - User guide section 4.4: an image with the error limit value 0 has the body of the same configuration in lossless
   mode also with damping and offsets; the compressed images differ only in the header and the fill bits. The earlier
   text took the fill bits of a longer header for a difference of the body.
+- `lint/memory_check.py` recognises the memories in the netlists of GHDL 6.1.0, which names the array type of a
+  memory `mem_type` instead of `mem_v_type`; it finds a memory by its variable `mem_v`. A netlist without any memory
+  now stops the check with an error instead of being reported as a difference of 0 bits.
 
 ## [1.0.0] - 2026-12-01
 
