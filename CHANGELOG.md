@@ -8,7 +8,7 @@ testbenches or the interfaces is a patch release.
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-03
+## [1.1.0] - 2026-12-07
 
 Options for the integration of the channel and the core, each verified by simulation (TRL 3): little-endian sample
 containers, the image framing by the sample count, and the image flag of double memory errors; the error injection
