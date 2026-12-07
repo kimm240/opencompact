@@ -32,7 +32,7 @@ jobs:
       - name: Set up GHDL
         uses: ghdl/setup-ghdl@v1
         with:
-          version: latest
+          version: v6.0.0
           backend: mcode
       - name: Run the tests of the shard
         run: |
@@ -67,7 +67,7 @@ jobs:
       - name: Set up GHDL
         uses: ghdl/setup-ghdl@v1
         with:
-          version: latest
+          version: v6.0.0
           backend: mcode
       - name: Run the tests with large image dimensions
         env:
@@ -103,7 +103,7 @@ jobs:
       - name: Set up GHDL
         uses: ghdl/setup-ghdl@v1
         with:
-          version: latest
+          version: v6.0.0
           backend: mcode
       - name: The shards cover every test exactly once
         run: python tools/ci_shard.py --check
@@ -127,7 +127,7 @@ jobs:
       - name: Set up GHDL
         uses: ghdl/setup-ghdl@v1
         with:
-          version: latest
+          version: v6.0.0
           backend: mcode
       - name: Compile the libraries
         run: python run.py --compile
