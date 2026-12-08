@@ -113,8 +113,15 @@ if {[catch {
     }
     set luts [llength [get_cells -hierarchical -quiet -filter {IS_PRIMITIVE && PRIMITIVE_GROUP == CLB && PRIMITIVE_SUBGROUP == LUT}]]
     set ffs [llength [get_cells -hierarchical -quiet -filter {IS_PRIMITIVE && PRIMITIVE_GROUP == REGISTER}]]
+    # Hierarchical DSP* cell counts include internal DSP sub-primitives on
+    # UltraScale+. Read occupied DSP sites from the utilization report.
+    source [file join $root lint vivado_dsp_utilization.tcl]
+    set util_fh [open [file join $results ${name}_util.rpt] r]
+    set util_report [read $util_fh]
+    close $util_fh
+    set dsps [utilization_dsp_count $util_report]
     set line [format "| %s | %s | %.3f | %d | %s | %d | %d | %d | %d | %d | %d |" $name $wns $tns $failing $whs $luts $ffs \
-        [count RAMB36*] [count RAMB18*] [count URAM*] [count DSP*]]
+        [count RAMB36*] [count RAMB18*] [count URAM*] $dsps]
     set fh [open [file join $results ${name}_summary.txt] w]
     puts $fh $line
     close $fh
