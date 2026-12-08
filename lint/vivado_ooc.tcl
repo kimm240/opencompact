@@ -111,8 +111,13 @@ if {[catch {
         set tns [expr {$tns + [get_property SLACK $p]}]
         incr failing
     }
-    set luts [llength [get_cells -hierarchical -quiet -filter {IS_PRIMITIVE && PRIMITIVE_GROUP == CLB && PRIMITIVE_SUBGROUP == LUT}]]
-    set ffs [llength [get_cells -hierarchical -quiet -filter {IS_PRIMITIVE && PRIMITIVE_GROUP == REGISTER}]]
+    # Use the same occupied resources that report_utilization shows. Primitive
+    # groups and LUT packing differ between 7-series and newer device families.
+    source [file join $root lint vivado_utilization.tcl]
+    set util_fh [open [file join $results ${name}_util.rpt] r]
+    set util_report [read $util_fh]
+    close $util_fh
+    lassign [utilization_logic_counts $util_report] luts ffs
     set line [format "| %s | %s | %.3f | %d | %s | %d | %d | %d | %d | %d | %d |" $name $wns $tns $failing $whs $luts $ffs \
         [count RAMB36*] [count RAMB18*] [count URAM*] [count DSP*]]
     set fh [open [file join $results ${name}_summary.txt] w]
